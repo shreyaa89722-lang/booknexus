@@ -2432,10 +2432,164 @@
       if (emInput && window.__currentAuthEmail) emInput.value = window.__currentAuthEmail;
     };
 
+    function handleGoogleAuthSuccess(data) {
+      const u = data.data || data.user || {};
+      const token = data.token || u.token || (data.data && data.data.token);
+
+      // If new student or incomplete profile -> launch PAGE 2 (Student Details)
+      if (data.needsOnboarding || u.registrationCompleted === false || u.quizCompleted === false) {
+        if (token) {
+          authToken = token;
+          localStorage.setItem('booknexus_token', token);
+        }
+        openGoogleStudentOnboarding(u);
+        return;
+      }
+
+      // Returning Google student with complete profile -> DIRECT ONE-CLICK LOGIN TO HOME!
+      authToken = token;
+      localStorage.setItem('booknexus_token', token);
+      localStorage.setItem('currentUser', JSON.stringify(u));
+
+      const studentUsn = u.usn || ('USN-' + (u.email || '').split('@')[0].toUpperCase().slice(0, 8));
+      if (!window.NX_COLLEGE) window.NX_COLLEGE = {};
+      window.NX_COLLEGE[studentUsn] = {
+        usn: studentUsn,
+        name: u.name,
+        email: u.email,
+        dept: u.branch || 'Computer Science',
+        branch: u.branch || 'Computer Science',
+        semester: u.semester || '1',
+        college: u.college || 'Engineering Campus',
+        phone: u.mobile || u.phone || '',
+        dob: u.dob || '',
+        secretId: u.preferredName || u.name.split(' ')[0]
+      };
+
+      currentUser = {
+        name: u.name,
+        rollNo: studentUsn,
+        email: u.email,
+        dept: u.branch || 'Computer Science',
+        year: u.semester || '',
+        phone: u.mobile || u.phone || '',
+        anonId: u.preferredName || u.name.split(' ')[0]
+      };
+      window.currentUser = currentUser;
+
+      if (typeof window.nxLinkUSN === 'function') {
+        window.nxLinkUSN(window.NX_COLLEGE[studentUsn]);
+      }
+
+      if (typeof window.nxSessionSet === 'function') {
+        window.bnSessionUser = u;
+        window.nxSessionSet('student', studentUsn, u.name, u.email);
+      }
+      document.body.classList.remove('nx-guest');
+
+      if (typeof setUserRole === 'function') setUserRole('student');
+      if (typeof switchNav === 'function') switchNav('home');
+      if (typeof renderNavLinks === 'function') renderNavLinks();
+      if (typeof closeModal === 'function') closeModal('authModal');
+      const authModal = document.getElementById('authModal');
+      if (authModal) authModal.classList.add('hidden');
+
+      if (typeof gxRender === 'function') gxRender();
+      if (typeof renderHomeShelf === 'function') renderHomeShelf();
+      if (typeof renderHomeStats === 'function') renderHomeStats();
+
+      // Librarian / admin who signed in with Google on their staff account.
+      if (u.role === 'admin' || u.role === 'librarian') {
+        enterSignedInStaff(u);
+        return;
+      }
+
+      // Authenticated student: straight to the original BookNexus home page directly!
+      enterSignedInStudent(u, `Welcome back, ${u.preferredName || u.name}!`);
+    }
+
+    function renderNumberMatchingModal(challengeData) {
+      const { challengeId, secret, displayedNumber, options } = challengeData;
+      let modal = document.getElementById('numberMatchModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'numberMatchModal';
+        modal.className = 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+        modal.innerHTML = `
+          <div class="bg-brand-ivory dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 sm:p-8 relative border border-brand-rosewood/20 dark:border-zinc-800 shadow-2xl text-center">
+            <h3 class="text-xl font-bold mb-2">Google Sign-in Verification</h3>
+            <p class="text-sm text-zinc-600 dark:text-zinc-400 mb-4">Select the number matching your sign-in prompt:</p>
+            <div class="text-4xl font-extrabold text-brand-burgundy dark:text-brand-rosewood mb-6 tracking-wider" id="nxaVNumberMatch">${displayedNumber}</div>
+            <div id="nxaNumberMatchOptions" class="grid grid-cols-3 gap-3 mb-4"></div>
+            <p id="nxaNumberMatchErr" class="text-xs text-red-500 hidden mb-3"></p>
+            <button type="button" id="nxaNumberMatchCancel" class="text-xs text-zinc-500 hover:underline">Cancel</button>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      } else {
+        const numEl = document.getElementById('nxaVNumberMatch');
+        if (numEl) numEl.textContent = displayedNumber;
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+      }
+
+      const optContainer = document.getElementById('nxaNumberMatchOptions');
+      const errEl = document.getElementById('nxaNumberMatchErr');
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+
+      if (optContainer) {
+        optContainer.innerHTML = '';
+        (options || [displayedNumber]).forEach(num => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'py-3 px-4 bg-brand-cream hover:bg-brand-parchment dark:bg-zinc-800 dark:hover:bg-zinc-700 text-lg font-bold rounded-xl transition border border-brand-rosewood/10';
+          btn.textContent = num;
+          btn.onclick = async () => {
+            btn.disabled = true;
+            try {
+              const confirmPayload = { challengeId, secret, selectedNumber: Number(num) };
+              const res = await fetch(`${API_BASE}/auth/student/google/confirm-number`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(confirmPayload)
+              });
+              const cData = await res.json().catch(() => ({}));
+              if (!res.ok || !cData.success) {
+                if (errEl) {
+                  errEl.textContent = cData.message || 'Incorrect number selected.';
+                  errEl.classList.remove('hidden');
+                }
+                btn.disabled = false;
+                return;
+              }
+              modal.classList.add('hidden');
+              modal.style.display = 'none';
+              handleGoogleAuthSuccess(cData);
+            } catch (e) {
+              if (errEl) {
+                errEl.textContent = 'Verification error: ' + e.message;
+                errEl.classList.remove('hidden');
+              }
+              btn.disabled = false;
+            }
+          };
+          optContainer.appendChild(btn);
+        });
+      }
+
+      const cancelBtn = document.getElementById('nxaNumberMatchCancel');
+      if (cancelBtn) {
+        cancelBtn.onclick = () => {
+          modal.classList.add('hidden');
+          modal.style.display = 'none';
+        };
+      }
+    }
+
     async function sendGoogleTokenToBackend(payload) {
       try {
         if (typeof showToast === 'function') showToast('Authenticating with Google...', 'info');
-        const res = await fetch(`${API_BASE}/auth/google`, {
+        const res = await fetch(`${API_BASE}/auth/student/google`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -2457,79 +2611,14 @@
           return;
         }
 
-        if (data && data.success && data.data) {
-          const u = data.data;
+        // Handle Google Number Matching challenge
+        if (data.challengeId && data.displayedNumber) {
+          renderNumberMatchingModal(data);
+          return;
+        }
 
-          // If new student or incomplete profile -> launch PAGE 2 (Student Details)
-          if (data.needsOnboarding || u.registrationCompleted === false || u.quizCompleted === false) {
-            if (u.token) {
-              authToken = u.token;
-              localStorage.setItem('booknexus_token', u.token);
-            }
-            openGoogleStudentOnboarding(u);
-            return;
-          }
-
-          // Returning Google student with complete profile -> DIRECT ONE-CLICK LOGIN TO HOME!
-          authToken = u.token;
-          localStorage.setItem('booknexus_token', u.token);
-          localStorage.setItem('currentUser', JSON.stringify(u));
-
-          const studentUsn = u.usn || ('USN-' + (u.email || '').split('@')[0].toUpperCase().slice(0, 8));
-          if (!window.NX_COLLEGE) window.NX_COLLEGE = {};
-          window.NX_COLLEGE[studentUsn] = {
-            usn: studentUsn,
-            name: u.name,
-            email: u.email,
-            dept: u.branch || 'Computer Science',
-            branch: u.branch || 'Computer Science',
-            semester: u.semester || '1',
-            college: u.college || 'Engineering Campus',
-            phone: u.mobile || u.phone || '',
-            dob: u.dob || '',
-            secretId: u.preferredName || u.name.split(' ')[0]
-          };
-
-          currentUser = {
-            name: u.name,
-            rollNo: studentUsn,
-            email: u.email,
-            dept: u.branch || 'Computer Science',
-            year: u.semester || '',
-            phone: u.mobile || u.phone || '',
-            anonId: u.preferredName || u.name.split(' ')[0]
-          };
-          window.currentUser = currentUser;
-
-          if (typeof window.nxLinkUSN === 'function') {
-            window.nxLinkUSN(window.NX_COLLEGE[studentUsn]);
-          }
-
-          if (typeof window.nxSessionSet === 'function') {
-            window.bnSessionUser = u;
-            window.nxSessionSet('student', studentUsn, u.name, u.email);
-          }
-          document.body.classList.remove('nx-guest');
-
-          if (typeof setUserRole === 'function') setUserRole('student');
-          if (typeof switchNav === 'function') switchNav('home');
-          if (typeof renderNavLinks === 'function') renderNavLinks();
-          if (typeof closeModal === 'function') closeModal('authModal');
-          const authModal = document.getElementById('authModal');
-          if (authModal) authModal.classList.add('hidden');
-
-          if (typeof gxRender === 'function') gxRender();
-          if (typeof renderHomeShelf === 'function') renderHomeShelf();
-          if (typeof renderHomeStats === 'function') renderHomeStats();
-
-          // Librarian / admin who signed in with Google on their staff account.
-          if (u.role === 'admin' || u.role === 'librarian') {
-            enterSignedInStaff(u);
-            return;
-          }
-
-          // Authenticated student: straight to the original BookNexus home page directly!
-          enterSignedInStudent(u, `Welcome back, ${u.preferredName || u.name}!`);
+        if (data && data.success) {
+          handleGoogleAuthSuccess(data);
         }
       } catch (err) {
         console.warn('Google backend auth error:', err.message);
@@ -3001,42 +3090,55 @@
             ? window.__googleOnboardingData.email
             : (document.getElementById('nxlNwEm')?.textContent.split('·')[0].trim() || window.__currentAuthEmail || (document.getElementById('nxlEm')?.value || '').trim().toLowerCase());
 
-          const res = await fetch(`${API_BASE}/auth/register-step1`, {
+          // 1. Initiate registration verification code via /student/register/start
+          const startRes = await fetch(`${API_BASE}/auth/student/register/start`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: regEmail, usn: rawUsn })
+          });
+          const startJson = await startRes.json().catch(() => ({}));
+          if (!startRes.ok || !startJson.success) {
+            const msg = startJson.message || 'Verification failed. Please check your details.';
+            kit.banner(msg, 'bad');
+            return;
+          }
+
+          // 2. Prompt for verification code
+          let code = window.prompt("A 6-digit verification code was sent to " + regEmail + ". Enter the code to verify your college registration:");
+          code = (code || '').trim();
+          if (!code || !/^\d{6}$/.test(code)) {
+            kit.banner('A valid 6-digit verification code is required to complete registration.', 'bad');
+            return;
+          }
+
+          // 3. Verify code and create incomplete student account via /student/register/verify
+          const verifyRes = await fetch(`${API_BASE}/auth/student/register/verify`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               email: regEmail,
-              name,
               usn: rawUsn,
+              code,
+              name,
               dob,
-              password: pw,
-              confirmPassword: pw2
+              password: pw
             })
           });
-          const json = await res.json().catch(() => ({}));
-          if (!res.ok || !json.success) {
-            const msg = json.message || 'Verification failed. Please check your details.';
-            if (msg.toLowerCase().includes('usn')) {
-              kit.fieldErr('nxlUsn', msg);
-            } else if (msg.toLowerCase().includes('name')) {
-              kit.fieldErr('nxlName', msg);
-            } else if (msg.toLowerCase().includes('birth') || msg.toLowerCase().includes('dob')) {
-              kit.fieldErr('nxlDob', msg);
-            } else if (msg.toLowerCase().includes('password')) {
-              kit.fieldErr('nxlNp', msg);
-            } else {
-              kit.banner(msg, 'bad');
-            }
+          const json = await verifyRes.json().catch(() => ({}));
+          if (!verifyRes.ok || !json.success) {
+            const msg = json.message || 'Verification failed. Please check your code or details.';
+            kit.banner(msg, 'bad');
             return;
           }
 
           // Save registration state
+          const onboardingToken = json.data?.token || json.onboardingToken;
           window.__emailRegistrationData = {
             email: regEmail,
-            name: json.data?.name || name,
-            usn: json.data?.usn || rawUsn,
-            dob: json.data?.dob || dob,
-            token: json.data?.token
+            name,
+            usn: rawUsn,
+            dob,
+            token: onboardingToken
           };
 
           // Advance to Step 2 – About You
@@ -3127,14 +3229,6 @@
         });
 
         let data = await res.json().catch(() => ({}));
-        if (!res.ok && !isGoogle) {
-          res = await fetch(`${API_BASE}/auth/register`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          data = await res.json().catch(() => ({}));
-        }
 
         if (!res.ok || !data.success) {
           const errorMsg = data.message || `Registration failed (HTTP ${res.status}).`;
@@ -3497,11 +3591,11 @@
 
       try {
         const apiBase = window.API_BASE || API_BASE;
-        const res = await fetch(`${apiBase}/auth/login`, {
+        const res = await fetch(`${apiBase}/auth/student/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            identifier: email,
+            email,
             password: pwInput.value
           })
         });
@@ -3633,7 +3727,7 @@
 
       try {
         const apiBase = window.API_BASE || API_BASE;
-        const res = await fetch(`${apiBase}/auth/forgot-password/request-otp`, {
+        const res = await fetch(`${apiBase}/auth/student/forgot-password`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email })
@@ -3676,7 +3770,7 @@
 
       try {
         const apiBase = window.API_BASE || API_BASE;
-        const res = await fetch(`${apiBase}/auth/forgot-password/request-otp`, {
+        const res = await fetch(`${apiBase}/auth/student/forgot-password`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email })
@@ -3719,69 +3813,46 @@
         return;
       }
 
-      const origText = btn ? btn.textContent : 'Verify code';
-      if (btn) { btn.disabled = true; btn.textContent = 'Verifying…'; }
+      window.__fpCode = otp;
 
-      try {
-        const apiBase = window.API_BASE || API_BASE;
-        const res = await fetch(`${apiBase}/auth/forgot-password/verify-otp`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: window.__fpEmail, otp })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) {
-          const msg = data.message || 'Invalid verification code.';
-          if (errEl) { errEl.textContent = msg; errEl.hidden = false; }
-          if (otpInput) { otpInput.focus(); otpInput.select(); }
-          return;
-        }
+      // Ensure ALL other forms are strictly hidden
+      ['nxaVCh', 'nxaVPh', 'nxaVIn', 'nxaVUp', 'nxaVPw', 'nxaVNew'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.hidden = true; el.style.display = 'none'; }
+      });
 
-        window.__fpResetToken = data.resetToken;
+      const fpForm = document.getElementById('nxaVFp');
+      if (fpForm) { fpForm.hidden = false; fpForm.style.display = 'block'; }
 
-        // Ensure ALL other forms are strictly hidden
-        ['nxaVCh', 'nxaVPh', 'nxaVIn', 'nxaVUp', 'nxaVPw', 'nxaVNew'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) { el.hidden = true; el.style.display = 'none'; }
-        });
+      const s1 = document.getElementById('fpS1'); if (s1) { s1.hidden = true; s1.style.display = 'none'; }
+      const s2 = document.getElementById('fpS2'); if (s2) { s2.hidden = true; s2.style.display = 'none'; }
+      const s3 = document.getElementById('fpS3'); if (s3) { s3.hidden = false; s3.style.display = 'block'; }
 
-        const fpForm = document.getElementById('nxaVFp');
-        if (fpForm) { fpForm.hidden = false; fpForm.style.display = 'block'; }
+      // Populate read-only email and USN
+      const resetEm = document.getElementById('fpResetEm');
+      if (resetEm) resetEm.textContent = window.__fpEmail || '';
 
-        const s1 = document.getElementById('fpS1'); if (s1) { s1.hidden = true; s1.style.display = 'none'; }
-        const s2 = document.getElementById('fpS2'); if (s2) { s2.hidden = true; s2.style.display = 'none'; }
-        const s3 = document.getElementById('fpS3'); if (s3) { s3.hidden = false; s3.style.display = 'block'; }
-
-        // Populate read-only email and USN
-        const resetEm = document.getElementById('fpResetEm');
-        if (resetEm) resetEm.textContent = window.__fpEmail || '';
-
-        const resetUsn = document.getElementById('fpResetUsn');
-        const resetUsnRow = document.getElementById('fpResetUsnRow');
-        const savedUsn = window.__currentAuthUsn || (document.getElementById('nxlPwUsn')?.textContent || '').trim();
-        if (savedUsn && resetUsn) {
-          resetUsn.textContent = savedUsn;
-          if (resetUsnRow) resetUsnRow.style.display = 'flex';
-        } else if (resetUsnRow) {
-          resetUsnRow.style.display = 'none';
-        }
-
-        const h3 = document.querySelector('#authModal h3'); if (h3) h3.textContent = 'Reset Password';
-        const sub = document.getElementById('nxaSub'); if (sub) sub.textContent = 'Enter your new password below.';
-
-        if (typeof window.nxAuthKit === 'object' && window.nxAuthKit.mountRules) {
-          window.nxAuthKit.mountRules('fpPw', 'fpPwX');
-        }
-
-        const pwInput = document.getElementById('fpPw');
-        if (pwInput) { pwInput.value = ''; setTimeout(() => pwInput.focus(), 60); }
-        const pw2Input = document.getElementById('fpPw2');
-        if (pw2Input) { pw2Input.value = ''; }
-      } catch (err) {
-        if (errEl) { errEl.textContent = 'Network error. Please try again.'; errEl.hidden = false; }
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = origText; }
+      const resetUsn = document.getElementById('fpResetUsn');
+      const resetUsnRow = document.getElementById('fpResetUsnRow');
+      const savedUsn = window.__currentAuthUsn || (document.getElementById('nxlPwUsn')?.textContent || '').trim();
+      if (savedUsn && resetUsn) {
+        resetUsn.textContent = savedUsn;
+        if (resetUsnRow) resetUsnRow.style.display = 'flex';
+      } else if (resetUsnRow) {
+        resetUsnRow.style.display = 'none';
       }
+
+      const h3 = document.querySelector('#authModal h3'); if (h3) h3.textContent = 'Reset Password';
+      const sub = document.getElementById('nxaSub'); if (sub) sub.textContent = 'Enter your new password below.';
+
+      if (typeof window.nxAuthKit === 'object' && window.nxAuthKit.mountRules) {
+        window.nxAuthKit.mountRules('fpPw', 'fpPwX');
+      }
+
+      const pwInput = document.getElementById('fpPw');
+      if (pwInput) { pwInput.value = ''; setTimeout(() => pwInput.focus(), 60); }
+      const pw2Input = document.getElementById('fpPw2');
+      if (pw2Input) { pw2Input.value = ''; }
     };
 
     window.nxaFpResetPassword = async function (e) {
@@ -3822,14 +3893,13 @@
 
       try {
         const apiBase = window.API_BASE || API_BASE;
-        const res = await fetch(`${apiBase}/auth/forgot-password/reset-password`, {
+        const res = await fetch(`${apiBase}/auth/student/reset-password`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             email: window.__fpEmail,
-            resetToken: window.__fpResetToken,
-            newPassword: pw,
-            confirmPassword: pw2
+            code: window.__fpCode,
+            password: pw
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -3902,10 +3972,10 @@
           return origFinishStudent.apply(this, arguments);
         }
         if (rec && (rec.usn || rec.email)) {
-          fetch(`${API_BASE}/auth/login`, {
+          fetch(`${API_BASE}/auth/student/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identifier: rec.usn || rec.email, password: rec.usn || 'student123' })
+            body: JSON.stringify({ email: rec.email || rec.usn, password: rec.usn || 'student123' })
           }).then(r => r.json()).then(data => {
             if (data && data.success && data.data && data.data.token) {
               authToken = data.data.token;
@@ -4084,10 +4154,10 @@
       if (btn) { btn.disabled = true; btn.textContent = 'Authenticating…'; }
 
       try {
-        const res = await fetch(`${API_BASE}/auth/login`, {
+        const res = await fetch(`${API_BASE}/auth/student/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ identifier: usn, password: pw })
+          body: JSON.stringify({ email: usn, password: pw })
         });
         const json = await res.json();
 
@@ -4217,12 +4287,67 @@
           quizAnswers: window.__suQuizAnswers
         };
 
-        const res = await fetch(`${API_BASE}/auth/register`, {
+        // 1. Initiate registration verification code via /student/register/start
+        const startRes = await fetch(`${API_BASE}/auth/student/register/start`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ email, usn })
         });
-        const json = await res.json();
+        const startJson = await startRes.json().catch(() => ({}));
+        if (!startRes.ok || !startJson.success) {
+          if (banner) {
+            banner.className = 'nxa-banner bad';
+            banner.textContent = startJson.message || 'Registration start failed.';
+            banner.hidden = false;
+          }
+          return;
+        }
+
+        // 2. Prompt for verification code
+        let code = window.prompt("A 6-digit verification code was sent to " + email + ". Enter the code to verify your college registration:");
+        code = (code || '').trim();
+        if (!code || !/^\d{6}$/.test(code)) {
+          if (banner) {
+            banner.className = 'nxa-banner bad';
+            banner.textContent = 'A valid 6-digit verification code is required to complete registration.';
+            banner.hidden = false;
+          }
+          return;
+        }
+
+        // 3. Verify code via /student/register/verify
+        const verifyRes = await fetch(`${API_BASE}/auth/student/register/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, usn, code, name, dob, password: pw })
+        });
+        const verifyJson = await verifyRes.json().catch(() => ({}));
+        if (!verifyRes.ok || !verifyJson.success) {
+          if (banner) {
+            banner.className = 'nxa-banner bad';
+            banner.textContent = verifyJson.message || 'Verification failed. Please check your code.';
+            banner.hidden = false;
+          }
+          return;
+        }
+
+        const onboardingToken = verifyJson.data?.token || verifyJson.onboardingToken;
+
+        // 4. Complete registration via /register-step2
+        const defaultQuiz = { 0: ["a"], 1: ["a"], 2: ["a"], 3: ["a"], 4: ["a"], 5: ["a"] };
+        const step2Res = await fetch(`${API_BASE}/auth/register-step2`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + onboardingToken
+          },
+          body: JSON.stringify({
+            preferredName: name.split(' ')[0] || 'Reader',
+            bio: 'Student at ' + college,
+            quizAnswers: window.__suQuizAnswers || defaultQuiz
+          })
+        });
+        const json = await step2Res.json().catch(() => ({}));
 
         if (json.success && json.data) {
           const studentData = json.data.user || json.data;
@@ -4369,7 +4494,173 @@
       }
     };
 
-    // Staff role-login is handled centrally by window.nxaDoSt connected to /api/auth/role-login
+    // Staff role-login is handled centrally by window.nxaDoSt
+    window.nxaDoSt = async function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      const idInput = document.getElementById('stId');
+      const pwInput = document.getElementById('stPw');
+      const errEl = document.getElementById('stIdE');
+      const pwErrEl = document.getElementById('stPwE');
+      const btn = document.getElementById('stGo');
+      const banner = document.getElementById('nxaBanner');
+
+      if (errEl) errEl.hidden = true;
+      if (pwErrEl) pwErrEl.hidden = true;
+      if (banner) { banner.hidden = true; banner.textContent = ''; }
+
+      const rawId = (idInput ? idInput.value : '').trim();
+      const pw = pwInput ? pwInput.value : '';
+      const role = window.nxaR || 'librarian';
+
+      if (!rawId) {
+        if (errEl) { errEl.textContent = 'Enter your staff ID or college email.'; errEl.hidden = false; }
+        return;
+      }
+      if (!pw) {
+        if (pwErrEl) { pwErrEl.textContent = 'Enter your password.'; pwErrEl.hidden = false; }
+        return;
+      }
+
+      const origText = btn ? btn.textContent : 'Sign in';
+      if (btn) { btn.disabled = true; btn.textContent = 'Signing in…'; }
+
+      try {
+        const isEmail = rawId.includes('@');
+        const email = isEmail ? rawId.toLowerCase() : `${rawId.toLowerCase()}@college.edu`;
+        const isAdm = role === 'admin' || rawId.toUpperCase().startsWith('ADM');
+        const endpoint = isAdm ? `${API_BASE}/auth/admin/login` : `${API_BASE}/auth/librarian/login`;
+        const payload = isAdm
+          ? { email, adminId: rawId, password: pw }
+          : { email, librarianId: rawId, password: pw };
+
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data.success) {
+          const msg = (data && data.message) || 'Invalid staff credentials.';
+          if (pwErrEl) { pwErrEl.textContent = msg; pwErrEl.hidden = false; }
+          return;
+        }
+
+        const u = data.data;
+        authToken = u.token;
+        localStorage.setItem('booknexus_token', u.token);
+        localStorage.setItem('currentUser', JSON.stringify(u));
+        enterSignedInStaff(u);
+      } catch (err) {
+        if (banner) {
+          banner.className = 'nxa-banner bad';
+          banner.textContent = 'Sign-in failed: ' + (err.message || 'unexpected error');
+          banner.hidden = false;
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = origText; }
+      }
+    };
+
+    function checkSetPasswordHash() {
+      const hash = window.location.hash || '';
+      const match = hash.match(/^#set-password=([a-f0-9]{64})/i);
+      if (match) {
+        const token = match[1];
+        try {
+          history.replaceState(null, "", window.location.pathname + window.location.search);
+        } catch (e) {}
+        openSetPasswordModal(token);
+      }
+    }
+
+    function openSetPasswordModal(token) {
+      let modal = document.getElementById('setPasswordModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'setPasswordModal';
+        modal.className = 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+        modal.innerHTML = `
+          <div class="bg-brand-ivory dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 sm:p-8 relative border border-brand-rosewood/20 dark:border-zinc-800 shadow-2xl">
+            <h3 class="text-xl font-bold mb-2 text-center text-brand-burgundy dark:text-brand-rosewood">Set Your Account Password</h3>
+            <p class="text-sm text-zinc-600 dark:text-zinc-400 mb-6 text-center">Enter a new secure password (at least 8 characters).</p>
+            <form id="setPasswordForm" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider mb-1 text-zinc-500">New Password</label>
+                <input type="password" id="setPwInput" class="w-full px-3 py-2 border rounded-xl dark:bg-zinc-800 dark:border-zinc-700 bg-white" required minlength="8" maxlength="72">
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider mb-1 text-zinc-500">Confirm Password</label>
+                <input type="password" id="setPwConfirmInput" class="w-full px-3 py-2 border rounded-xl dark:bg-zinc-800 dark:border-zinc-700 bg-white" required minlength="8" maxlength="72">
+              </div>
+              <p id="setPwErr" class="text-xs text-red-500 hidden"></p>
+              <p id="setPwSuccess" class="text-xs text-emerald-600 hidden"></p>
+              <button type="submit" id="setPwSubmitBtn" class="w-full py-2.5 px-4 bg-brand-burgundy hover:bg-brand-burgundy/90 text-white font-bold rounded-xl transition">Save Password</button>
+            </form>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        const form = document.getElementById('setPasswordForm');
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const p1 = document.getElementById('setPwInput').value;
+          const p2 = document.getElementById('setPwConfirmInput').value;
+          const errEl = document.getElementById('setPwErr');
+          const succEl = document.getElementById('setPwSuccess');
+          const btn = document.getElementById('setPwSubmitBtn');
+
+          errEl.classList.add('hidden');
+          succEl.classList.add('hidden');
+
+          if (p1 !== p2) {
+            errEl.textContent = 'Passwords do not match.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          btn.disabled = true;
+          btn.textContent = 'Saving…';
+          try {
+            const res = await fetch(`${API_BASE}/auth/set-password`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ token, password: p1 })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+              errEl.textContent = data.message || 'Failed to set password. Link may be expired.';
+              errEl.classList.remove('hidden');
+              btn.disabled = false;
+              btn.textContent = 'Save Password';
+              return;
+            }
+
+            succEl.textContent = 'Password set successfully! Opening sign-in…';
+            succEl.classList.remove('hidden');
+            setTimeout(() => {
+              modal.classList.add('hidden');
+              modal.style.display = 'none';
+              if (typeof openModal === 'function') openModal('authModal');
+            }, 1500);
+          } catch (err) {
+            errEl.textContent = err.message || 'Network error.';
+            errEl.classList.remove('hidden');
+            btn.disabled = false;
+            btn.textContent = 'Save Password';
+          }
+        };
+      } else {
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('load', checkSetPasswordHash);
+      window.addEventListener('hashchange', checkSetPasswordHash);
+      checkSetPasswordHash();
+    }
   }
 
   function hookRentalBlockchain() {

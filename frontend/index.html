@@ -26450,10 +26450,15 @@ function watch() { const p = document.getElementById('adminPanelAuth'); if (!p |
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
   (function() {
+    var p = (window.location.protocol === 'file:' ? 'js/' : '/js/');
+    var s1 = document.createElement('script');
+    s1.type = 'module';
+    s1.src = p + 'authRequests.js';
+    document.head.appendChild(s1);
     if (!window.__bridgeLoaded) {
-      var s = document.createElement('script');
-      s.src = (window.location.protocol === 'file:' ? 'js/bridge.js' : '/js/bridge.js');
-      document.head.appendChild(s);
+      var s2 = document.createElement('script');
+      s2.src = p + 'bridge.js';
+      document.head.appendChild(s2);
     }
   })();
 </script>
