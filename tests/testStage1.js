@@ -6,6 +6,9 @@ if (!module.paths.includes(backendNodeModules)) {
 require("../backend/config/linuxCaseResolver");
 const dotenv = require("dotenv");
 dotenv.config({ path: path.resolve(__dirname, "../backend/.env") });
+if (!process.env.JWT_SECRET) {
+    process.env.JWT_SECRET = require("crypto").randomBytes(32).toString("hex");
+}
 
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
