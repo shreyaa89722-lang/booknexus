@@ -304,7 +304,7 @@ async function runTests() {
 
     const incompleteToken = jwt.sign(
       { id: incompleteUser._id, role: "student", registrationCompleted: false },
-      process.env.JWT_SECRET || "your-default-secret-key-change-it",
+      process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
 
@@ -365,7 +365,7 @@ async function runTests() {
     const req14 = {
       body: {
         email: "admin@booknexus.com",
-        password: process.env.ADMIN_PASSWORD || "Admin@123",
+        password: process.env.ADMIN_PASSWORD || crypto.randomBytes(16).toString("hex"),
       },
       headers: { "user-agent": "Automated Test Suite" },
       ip: "127.0.0.1"

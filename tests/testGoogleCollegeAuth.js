@@ -132,7 +132,7 @@ const STAFF = {
   email: 'gauth-test.librarian@college.edu',
   name: 'Gauth Test Librarian',
   librarianId: 'GAUTHTEST-LIB',
-  password: 'StaffPass#2026',
+  password: require("crypto").randomBytes(16).toString("hex"),
 };
 
 async function cleanup() {

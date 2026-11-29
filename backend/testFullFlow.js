@@ -25,7 +25,7 @@ async function runFullTest() {
   const adminLoginRes = await fetch('http://localhost:5000/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'admin@booknexus.com', password: 'Admin@123' })
+    body: JSON.stringify({ email: 'admin@booknexus.com', password: process.env.ADMIN_PASSWORD || require("crypto").randomBytes(16).toString("hex") })
   });
   const adminData = await adminLoginRes.json();
   console.log(`Admin Login: ${adminData.success ? '✅ SUCCESS' : '❌ FAILED'}`);

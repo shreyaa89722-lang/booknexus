@@ -115,7 +115,7 @@ async function runTests() {
       body: JSON.stringify({
         email: 'admin@booknexus.com',
         identifier: 'ADMIN001',
-        password: 'Admin@123',
+        password: process.env.ADMIN_PASSWORD || require("crypto").randomBytes(16).toString("hex"),
         role: 'admin'
       })
     });

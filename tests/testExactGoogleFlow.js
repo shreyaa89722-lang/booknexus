@@ -5,9 +5,11 @@ require('../backend/config/linuxCaseResolver');
 require('dotenv').config({ path: path.resolve(__dirname, '../backend/.env') });
 
 const mongoose = require('mongoose');
+const crypto = require('crypto');
 const User = require('../backend/models/user');
+const GoogleChallenge = require('../backend/models/googleChallenge');
 const googleAuthController = require('../backend/controllers/googleAuthController');
-const { UNREGISTERED_GOOGLE_MESSAGE, googleLogin } = googleAuthController;
+const { UNREGISTERED_GOOGLE_MESSAGE, googleLogin, verifyGoogleChallenge } = googleAuthController;
 const { registerUser, registerStep1, registerStep2, loginUser } = require('../backend/controllers/authController');
 
 let FAKE_GOOGLE = null;
@@ -44,6 +46,18 @@ async function callGoogleLogin(body) {
   const req = { body, headers: {}, ip: '127.0.0.1' };
   try {
     await googleLogin(req, res);
+  } catch (err) {
+    if (res.statusCode === 200) res.statusCode = 500;
+    res.body = { success: false, message: err.message };
+  }
+  return res;
+}
+
+async function callVerifyChallenge(body) {
+  const res = mockRes();
+  const req = { body, headers: {}, ip: '127.0.0.1' };
+  try {
+    await verifyGoogleChallenge(req, res);
   } catch (err) {
     if (res.statusCode === 200) res.statusCode = 500;
     res.body = { success: false, message: err.message };
@@ -227,8 +241,21 @@ async function run() {
     };
     const googleLoginRes = await callGoogleLogin({ credential: 'valid.mock.token' });
     assert('Case 5: Correct registered Gmail via Google returns 200', googleLoginRes.statusCode === 200, `Got: ${googleLoginRes.statusCode}`);
-    assert('Case 5: Direct login to home (needsOnboarding: false)', googleLoginRes.body?.needsOnboarding === false);
-    assert('Case 5: Session token issued', Boolean(googleLoginRes.body?.data?.token));
+    assert('Case 5: Requires email verification challenge', googleLoginRes.body?.requiresEmailVerification === true);
+
+    // Complete number-matching challenge
+    const testCh5Token = 'mock_challenge_token_case5_' + Date.now();
+    const testCh5Hash = crypto.createHash('sha256').update(testCh5Token).digest('hex');
+    const ch5Doc = await GoogleChallenge.findOne({ email: testEmail });
+    ch5Doc.tokenHash = testCh5Hash;
+    await ch5Doc.save();
+
+    const ch5VerifyRes = await callVerifyChallenge({
+      token: testCh5Token,
+      selectedNumber: ch5Doc.challengeNumber,
+    });
+    assert('Case 5: Direct login to home after challenge verification', ch5VerifyRes.statusCode === 200);
+    assert('Case 5: Session token issued', Boolean(ch5VerifyRes.body?.data?.token));
 
     // ----------------------------------------------------
     // Test 6: Unregistered Gmail selected through Google
@@ -262,7 +289,18 @@ async function run() {
     };
     const secondLoginRes = await callGoogleLogin({ credential: 'valid.mock.token' });
     assert('Case 8: Re-login succeeds and returns 200', secondLoginRes.statusCode === 200, `Got: ${secondLoginRes.statusCode}`);
-    assert('Case 8: Re-login resolves to same student MongoDB record', secondLoginRes.body?.data?._id?.toString() === registeredUserId?.toString());
+
+    const testCh8Token = 'mock_challenge_token_case8_' + Date.now();
+    const testCh8Hash = crypto.createHash('sha256').update(testCh8Token).digest('hex');
+    const ch8Doc = await GoogleChallenge.findOne({ email: testEmail });
+    ch8Doc.tokenHash = testCh8Hash;
+    await ch8Doc.save();
+
+    const ch8VerifyRes = await callVerifyChallenge({
+      token: testCh8Token,
+      selectedNumber: ch8Doc.challengeNumber,
+    });
+    assert('Case 8: Re-login resolves to same student MongoDB record', ch8VerifyRes.body?.data?._id?.toString() === registeredUserId?.toString());
 
     // ----------------------------------------------------
     // Test 9: Existing imported student with incomplete onboarding

@@ -67,7 +67,7 @@ async function runDashboardTests() {
         name: "New Student Tester",
         email: "test.newstudent.dashboard@univ.edu",
         usn: "4MC23CB999",
-        password: "password123",
+        password: require("crypto").randomBytes(16).toString("hex"),
         role: "student",
         registrationCompleted: true,
         quizCompleted: true,
