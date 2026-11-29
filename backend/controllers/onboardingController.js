@@ -29,7 +29,11 @@ const {
 async function resolveOnboardingSession(req, res) {
     let session;
     try {
-        session = verifyOnboardingToken(bearerToken(req));
+        if (req.googleOnboarding) {
+            session = req.googleOnboarding;
+        } else {
+            session = verifyOnboardingToken(bearerToken(req));
+        }
     } catch (err) {
         res.status(401);
         throw new Error(
@@ -244,52 +248,65 @@ const completeStudentOnboarding = asyncHandler(async (req, res) => {
     const semester = rosterRecord.semester || (existingUser && existingUser.semester) || "";
     const mobile = (existingUser && existingUser.mobile) || rosterRecord.mobile || "";
 
-    let user = existingUser;
+    // Refuse if user already has an account (never overwrite)
+    if (existingUser) {
+        res.status(409);
+        throw new Error("An account already exists for this college email. Please sign in instead.");
+    }
+
+    const { claimRosterRow, releaseRosterClaim } = require("../services/rosterClaimService");
+
+    const claim = await claimRosterRow(rosterRecord._id);
+    if (!claim.ok) {
+        res.status(409);
+        throw new Error(
+            claim.reason === "registered"
+                ? "This college record is already registered. Please sign in."
+                : claim.reason === "in_progress"
+                ? "Registration is currently in progress for this student record. Please try again in 2 minutes."
+                : "This college record is unavailable. Please contact your college administrator."
+        );
+    }
+    const userId = claim.userId;
+
+    let user;
     try {
-        if (!user) {
-            // First BookNexus account for this approved college email.
-            // Google authentication is sufficient — no second password is asked
-            // for, so a random unusable secret is stored to satisfy the schema.
-            user = new User({
-                name: verified.name,
-                email: session.email,
-                password: "G!" + require("crypto").randomBytes(24).toString("base64url"),
-                googleId: session.googleId || undefined,
-                role: "student",
-            });
-        } else if (session.googleId && !user.googleId) {
-            user.googleId = session.googleId;
-        }
-
-        // Identity fields: set once, never overwritten afterwards.
-        user.usn = verified.usn;
-        if (!user.dob) user.dob = verified.dob;
-        if (!user.name || user.name.length < 2) user.name = verified.name;
-
-        // Profile fields the student just supplied.
-        user.preferredName = preferredName;
-        user.bio = bio;
-        user.quizAnswers = body.quizAnswers;
-        user.quizCompleted = true;
-        user.registrationCompleted = true;
-        user.onboardingStep = "completed";
-        user.role = user.role === "student" ? "student" : user.role;
-
-        if (branch) user.branch = branch;
-        if (college) user.college = college;
-        if (semester) user.semester = semester;
-        if (mobile) user.mobile = mobile;
-
-        user.preferences = {
-            genres: quizEval.genres,
-            authors: (user.preferences && user.preferences.authors) || [],
-            subjects: branch
-                ? [branch]
-                : (user.preferences && user.preferences.subjects) || [],
-        };
+        // First BookNexus account for this approved college email.
+        // Google authentication is sufficient — no second password is asked
+        // for, so a random unusable secret is stored to satisfy the schema.
+        user = new User({
+            _id: userId,
+            name: verified.name,
+            email: session.email, // Taken ONLY from verified token
+            password: "G!" + require("crypto").randomBytes(24).toString("base64url"),
+            googleId: session.googleId || undefined, // Taken ONLY from verified token
+            role: "student",
+            usn: verified.usn,
+            dob: verified.dob,
+            preferredName: preferredName,
+            bio: bio,
+            quizAnswers: body.quizAnswers,
+            quizCompleted: true,
+            registrationCompleted: true,
+            onboardingStep: "completed",
+            tokenVersion: 0,
+            accountStatus: "active",
+            branch: branch,
+            college: college,
+            semester: semester,
+            mobile: mobile,
+            preferences: {
+                genres: quizEval.genres,
+                authors: [],
+                subjects: branch ? [branch] : [],
+            },
+        });
 
         await user.save();
     } catch (saveErr) {
+        // Release atomic roster claim on failure
+        await releaseRosterClaim(rosterRecord._id, userId);
+
         if (saveErr.code === 11000) {
             const dupeField = Object.keys(saveErr.keyPattern || {})[0] || "account";
             return res.status(409).json({
@@ -331,7 +348,7 @@ const completeStudentOnboarding = asyncHandler(async (req, res) => {
             registrationCompleted: true,
             quizCompleted: true,
             onboardingStep: "completed",
-            token: generateToken(user._id, user.role),
+            token: generateToken(user),
         },
     });
 });

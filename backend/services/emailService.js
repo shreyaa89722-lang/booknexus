@@ -254,15 +254,41 @@ async function sendRawEmail({
 /**
  * Dispatches an email notification and mirrors to in-app Notification DB & memory buffer
  */
+const categoryMap = {
+  sign_in: "account",
+  sign_out: "account",
+  welcome: "account",
+  rental_request: "rental_requests",
+  rental_rejected: "rental_requests",
+  book_buying: "rental_requests",
+  pending: "rental_requests",
+  accepted: "borrowing_returns",
+  otp: "borrowing_returns",
+  successfully_received: "borrowing_returns",
+  return_requested: "borrowing_returns",
+  return_confirmed: "borrowing_returns",
+  completed: "borrowing_returns",
+  due_date_reminder: "due_dates",
+  penalty: "overdue_penalties",
+  overdue_notice: "overdue_penalties",
+  new_book: "new_books",
+  general: "general"
+};
+
 const dispatchNotification = async ({
   user,
   userEmail,
   type,
+  category,
   title,
   subject,
   html,
   preview,
   meta = {},
+  actionUrl = "",
+  relatedRental = null,
+  relatedBook = null,
+  idempotencyKey = null,
 }) => {
   const targetEmail = (userEmail || (user && user.email) || "").toLowerCase().trim();
   if (!targetEmail) {
@@ -270,25 +296,42 @@ const dispatchNotification = async ({
     return null;
   }
 
+  // Idempotency check before sending email or saving notification
+  if (idempotencyKey) {
+    try {
+      const existing = await Notification.findOne({ idempotencyKey });
+      if (existing) {
+        return { duplicate: true, notification: existing };
+      }
+    } catch (e) { }
+  }
+
   // 1. Send via email transport
   const sendResult = await sendRawEmail({
     to: targetEmail,
     subject: subject,
-    html: html,
+    html: html || `<p>${preview || title}</p>`,
   });
+
+  const assignedCategory = category || categoryMap[type] || "general";
 
   const notificationRecord = {
     user: user && user._id ? user._id : null,
     userEmail: targetEmail,
     type,
+    category: assignedCategory,
     title,
     subject,
     preview: preview || title,
-    html,
+    html: html || `<p>${preview || title}</p>`,
     meta,
+    actionUrl,
+    relatedRental: relatedRental || (meta && meta.rentalId) || null,
+    relatedBook: relatedBook || (meta && meta.bookId) || null,
     isRead: false,
     deliveryStatus: sendResult.simulated ? "simulated" : sendResult.success ? "sent" : "failed",
     messageId: sendResult.messageId || null,
+    idempotencyKey: idempotencyKey || null,
     createdAt: new Date(),
   };
 
@@ -296,10 +339,10 @@ const dispatchNotification = async ({
   recentNotifications.unshift(notificationRecord);
   if (recentNotifications.length > 100) recentNotifications.pop();
 
-  // 3. Persist to MongoDB
+  // 3. Persist to MongoDB with idempotency protection
   try {
-    const savedDoc = await Notification.create(notificationRecord);
-    return savedDoc;
+    const res = await Notification.createIfNotExists(notificationRecord);
+    return res.notification || notificationRecord;
   } catch (dbErr) {
     console.warn("[EmailService] Notification DB save notice:", dbErr.message);
     return notificationRecord;
@@ -504,6 +547,93 @@ const sendOverallCompletedNotification = async (user, book = {}, rental = {}) =>
   });
 };
 
+const sendWelcomeNotification = async (user) => {
+  const email = user.email;
+  const name = user.name || email.split("@")[0];
+  const title = "Welcome to BookNexus";
+  const subject = `Welcome to BookNexus, ${name}!`;
+  const preview = `Your BookNexus account is active. Explore college textbooks, peer rentals, and library collections.`;
+  const html = `<div style="font-family:sans-serif;padding:20px;color:#333;"><h2>Welcome to BookNexus, ${name}!</h2><p>${preview}</p></div>`;
+
+  return dispatchNotification({
+    user,
+    userEmail: email,
+    type: "welcome",
+    category: "account",
+    title,
+    subject,
+    preview,
+    html,
+    actionUrl: "#home",
+    idempotencyKey: `welcome:${email.toLowerCase().trim()}`,
+  });
+};
+
+const sendDueDateNotification = async (user, book = {}, rental = {}, daysLeft = 2) => {
+  const email = user.email;
+  const bookTitle = book.title || "Academic Book";
+  let title = `Due in 2 days: ${bookTitle}`;
+  let subject = `Your book '${bookTitle}' is due in 2 days.`;
+  let preview = `Your book '${bookTitle}' is due in 2 days. Return on time to avoid penalties.`;
+
+  let stage = "48h";
+  if (daysLeft === 1) {
+    stage = "24h";
+    title = `Due tomorrow: ${bookTitle}`;
+    subject = `Reminder: Please return '${bookTitle}' tomorrow.`;
+    preview = `Reminder: Please return '${bookTitle}' tomorrow.`;
+  } else if (daysLeft === 0) {
+    stage = "today";
+    title = `Due today: ${bookTitle}`;
+    subject = `'${bookTitle}' is due today. Please return it on time.`;
+    preview = `'${bookTitle}' is due today. Please return it on time.`;
+  }
+
+  const html = `<div style="font-family:sans-serif;padding:20px;color:#333;"><h3>${title}</h3><p>${subject}</p><p>${preview}</p></div>`;
+  const rentalId = rental._id || rental.id || "";
+  const idempotencyKey = `due_reminder:${email.toLowerCase().trim()}:${rentalId}:${stage}`;
+
+  return dispatchNotification({
+    user,
+    userEmail: email,
+    type: "due_date_reminder",
+    category: "due_dates",
+    title,
+    subject,
+    preview,
+    html,
+    meta: { bookId: book._id, rentalId, daysLeft, stage },
+    actionUrl: "#rentals",
+    idempotencyKey,
+  });
+};
+
+const sendNewBookNotification = async (user, book = {}) => {
+  const email = user.email;
+  const bookTitle = book.title || "New Textbook";
+  const author = book.author || "Department Author";
+  const title = `New book added: ${bookTitle}`;
+  const subject = `New book added! '${bookTitle}' by ${author} is now available in BookNexus.`;
+  const preview = `A new title '${bookTitle}' by ${author} was added to the library collection.`;
+  const html = `<div style="font-family:sans-serif;padding:20px;color:#333;"><h3>${title}</h3><p>${subject}</p></div>`;
+  const bookId = book._id || book.id || "";
+  const idempotencyKey = `new_book:${email.toLowerCase().trim()}:${bookId}`;
+
+  return dispatchNotification({
+    user,
+    userEmail: email,
+    type: "new_book",
+    category: "new_books",
+    title,
+    subject,
+    preview,
+    html,
+    meta: { bookId, title: bookTitle, author },
+    actionUrl: `#books`,
+    idempotencyKey,
+  });
+};
+
 const sendEmail = async (to, subject, html) => {
   return sendRawEmail({ to, subject, html });
 };
@@ -517,11 +647,14 @@ module.exports = {
   dispatchNotification,
   recentNotifications,
   sendSignInNotification,
+  sendWelcomeNotification,
   sendBookBuyingNotification,
   sendPendingNotification,
   sendBookAcceptedNotification,
   sendOtpNotification,
   sendSuccessfullyReceivedNotification,
+  sendDueDateNotification,
   sendPenaltyNotification,
   sendOverallCompletedNotification,
+  sendNewBookNotification,
 };
