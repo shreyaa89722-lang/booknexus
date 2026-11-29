@@ -37,3 +37,4 @@ blockchain/cache/
 *.png
 scratch/
 frontend/*2026*.html
+test-results/
