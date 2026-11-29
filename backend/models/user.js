@@ -32,6 +32,11 @@ const userSchema = new mongoose.Schema(
         bio: { type: String, trim: true },
         mobile: { type: String, trim: true },
         branch: { type: String, trim: true },
+        department: { type: String, trim: true },
+        year: { type: String, trim: true },
+        section: { type: String, trim: true },
+        shelfLimit: { type: Number, default: 5 },
+        theme: { type: String, trim: true },
         college: { type: String, trim: true },
         semester: { type: String, trim: true },
         registrationCompleted: { type: Boolean, default: false },
@@ -42,6 +47,14 @@ const userSchema = new mongoose.Schema(
             enum: ["details", "quiz", "completed"],
             default: "details",
         },
+        tokenVersion: { type: Number, default: 0, required: true },
+        accountStatus: {
+            type: String,
+            enum: ["active", "suspended"],
+            default: "active",
+            index: true,
+        },
+        passwordChangedAt: { type: Date },
         resetPasswordOtpHash: { type: String, select: false },
         resetPasswordOtpExpires: { type: Date, select: false },
         resetPasswordOtpAttempts: { type: Number, default: 0, select: false },
@@ -56,6 +69,7 @@ const { normalizeUsn, normalizeDob, sanitizeDisplayName } = require("../utils/au
 
 // Indexes
 userSchema.index({ usn: 1 }, { unique: true, sparse: true });
+userSchema.index({ librarianId: 1 }, { unique: true, sparse: true });
 
 // Pre-save hooks: clean empty usn strings to undefined so sparse index works
 userSchema.pre("save", async function (next) {

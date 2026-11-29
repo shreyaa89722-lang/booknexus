@@ -21,13 +21,16 @@ const recommendationRoutes = require("./routes/recommendationRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 const adminEmailRoutes = require("./routes/adminEmailRoutes");
 const { handleResendWebhook } = require("./controllers/emailWebhookController");
 const emailWorker = require("./services/emailWorker");
 const emailScheduler = require("./services/emailScheduler");
 
 const app = express();
-app.set("trust proxy", 1);
+if (process.env.TRUST_PROXY === "true" || process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
 
 // --- Security middleware (order matters: these go early, before routes) ---
 app.use(helmet({
@@ -153,6 +156,7 @@ app.use("/api/recommendations", recommendationRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/admin/emails", adminEmailRoutes);
 app.post("/api/webhooks/resend", handleResendWebhook);
 
