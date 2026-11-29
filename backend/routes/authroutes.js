@@ -32,6 +32,7 @@ const {
 const rateLimit = require("express-rate-limit");
 const {
     googleLogin,
+    confirmGoogleNumber,
     getGoogleConfig,
     getGoogleChallengeInfo,
     verifyGoogleChallenge,
@@ -84,9 +85,13 @@ router.post("/role-login", roleLogin);
 // --- Legacy login: restricted strictly to students ---
 router.post("/login", loginIpLimiter, loginAccountLimiter, loginRules, validate, loginUser);
 
-// --- Student authentication: Google only, gated on the approved college roster ---
+// --- Student authentication: Google number matching gated on approved college roster ---
 router.get("/google/config", getGoogleConfig);
+router.post("/student/google", googleLogin);
+router.post("/student/google/confirm-number", confirmGoogleNumber);
 router.post("/google", googleLogin);
+
+// Retired Google flow endpoints (410 Gone)
 router.get("/google/challenge-info", getGoogleChallengeInfo);
 router.post("/google/verify-challenge", verifyGoogleChallenge);
 router.get("/google/poll-status", pollGoogleChallenge);
