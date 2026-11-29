@@ -41,6 +41,8 @@ const collegeStudentSchema = new mongoose.Schema(
         // A student who has left / been withdrawn is deactivated rather than
         // deleted, so historical rentals keep their reference.
         active: { type: Boolean, default: true },
+        claimedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+        claimedAt: { type: Date, default: null },
         source: { type: String, trim: true, default: "college-records" },
     },
     { timestamps: true, collection: "collegestudents" }
