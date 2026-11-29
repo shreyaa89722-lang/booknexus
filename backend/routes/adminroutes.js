@@ -16,7 +16,7 @@ const router = express.Router();
 // Strict rate limiting on administrative actions
 const adminActionLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: process.env.NODE_ENV === "test" ? 1000 : 50,
+    max: process.env.NODE_ENV === "test" ? 1000 : 100,
     standardHeaders: true,
     legacyHeaders: false,
     message: { success: false, message: "Too many administrative requests. Please slow down." },

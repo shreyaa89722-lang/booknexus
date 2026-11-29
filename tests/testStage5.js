@@ -182,7 +182,7 @@ async function requestJson(method, endpoint, token, body) {
         const resUpdateStudent = await requestJson("PUT", `/users/${studentUser._id}`, adminToken, {
             department: "Computer Science",
             year: "3",
-            shelfLimit: 5,
+            section: "A",
         });
         check(resUpdateStudent.status === 200, "Updating allowlisted fields on student succeeds (200)");
         check(resUpdateStudent.body.user.department === "Computer Science", "Updated field verified in response");

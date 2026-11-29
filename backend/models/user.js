@@ -35,8 +35,6 @@ const userSchema = new mongoose.Schema(
         department: { type: String, trim: true },
         year: { type: String, trim: true },
         section: { type: String, trim: true },
-        shelfLimit: { type: Number, default: 5 },
-        theme: { type: String, trim: true },
         college: { type: String, trim: true },
         semester: { type: String, trim: true },
         registrationCompleted: { type: Boolean, default: false },

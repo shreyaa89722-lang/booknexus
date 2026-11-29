@@ -20,9 +20,7 @@ const SAFE_PROJECTION = [
     "department",
     "year",
     "section",
-    "shelfLimit",
     "preferredName",
-    "theme",
     "registrationCompleted",
     "createdAt",
     "lastLoginAt",
@@ -33,9 +31,7 @@ const ALLOWED_UPDATE_FIELDS = new Set([
     "department",
     "year",
     "section",
-    "shelfLimit",
     "preferredName",
-    "theme",
 ]);
 
 // 5.1 GET /api/admin/users
@@ -265,10 +261,12 @@ const createLibrarian = asyncHandler(async (req, res) => {
     // Dispatch setup email in background
     (async () => {
         try {
+            const clientOrigin = process.env.CLIENT_URL || "https://booknexus-lemon.vercel.app";
+            const setupUrl = `${clientOrigin}/#set-password=${setupTokenHex}`;
             await sendRawEmail({
                 to: email,
                 subject: "Welcome to BookNexus - Set Up Your Staff Account",
-                html: `<p>Hello ${name},</p><p>You have been registered as a Librarian on BookNexus with Staff ID <strong>${librarianId}</strong>.</p><p>Please complete your account setup using the link below (valid for 24 hours):</p><p><a href="/set-password?token=${setupTokenHex}">Set Account Password</a></p>`,
+                html: `<p>Hello ${name},</p><p>You have been registered as a Librarian on BookNexus with Staff ID <strong>${librarianId}</strong>.</p><p>Please complete your account setup using the link below (valid for 24 hours):</p><p><a href="${setupUrl}">Set Account Password</a></p>`,
             });
         } catch (err) {
             console.warn("[AdminController] Librarian invite email error:", err.message);
@@ -326,10 +324,12 @@ const sendUserReset = asyncHandler(async (req, res) => {
 
     (async () => {
         try {
+            const clientOrigin = process.env.CLIENT_URL || "https://booknexus-lemon.vercel.app";
+            const resetUrl = `${clientOrigin}/#set-password=${resetTokenHex}`;
             await sendRawEmail({
                 to: target.email,
                 subject: "BookNexus Password Reset Instructions",
-                html: `<p>Hello ${target.name},</p><p>An administrator has dispatched a password reset link for your BookNexus account. The link is valid for 1 hour:</p><p><a href="/set-password?token=${resetTokenHex}">Reset Your Password</a></p>`,
+                html: `<p>Hello ${target.name},</p><p>An administrator has dispatched a password reset link for your BookNexus account. The link is valid for 1 hour:</p><p><a href="${resetUrl}">Reset Your Password</a></p>`,
             });
         } catch (err) {
             console.warn("[AdminController] Reset dispatch error:", err.message);

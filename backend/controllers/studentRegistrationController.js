@@ -20,7 +20,9 @@ const GENERIC_START_SUCCESS =
     "If the submitted email and USN match college records, a verification code has been sent.";
 const VERIFY_FAIL_MESSAGE = "Invalid or expired verification code.";
 // Every /start response takes at least this long, so timing does not reveal eligibility.
-const START_MIN_MS = Number(process.env.REGISTER_START_MIN_MS || 1500);
+function getStartMinMs() {
+    return Number(process.env.REGISTER_START_MIN_MS || 1500);
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function padTo(startedAt, minMs) {
@@ -84,7 +86,7 @@ const studentRegisterStart = asyncHandler(async (req, res) => {
     // 1) Rate limit FIRST, for every email, so a 429 never reveals eligibility.
     const slot = await otpGuard.reserveSend(email);
     if (!slot.ok) {
-        await padTo(startedAt, START_MIN_MS);
+        await padTo(startedAt, getStartMinMs());
         return res.status(429).json({
             success: false,
             message: slot.reason === "locked" ? otpGuard.LOCK_MESSAGE : otpGuard.RATE_MESSAGE,
@@ -119,7 +121,7 @@ const studentRegisterStart = asyncHandler(async (req, res) => {
         if (process.env.REGISTER_AWAIT_EMAIL === "true") await sent;
     }
 
-    await padTo(startedAt, START_MIN_MS);
+    await padTo(startedAt, getStartMinMs());
     return res.status(200).json({ success: true, message: GENERIC_START_SUCCESS });
 });
 

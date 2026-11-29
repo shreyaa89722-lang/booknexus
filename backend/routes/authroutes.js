@@ -86,10 +86,37 @@ router.post("/role-login", roleLogin);
 router.post("/login", loginIpLimiter, loginAccountLimiter, loginRules, validate, loginUser);
 
 // --- Student authentication: Google number matching gated on approved college roster ---
+const googleIpLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: process.env.NODE_ENV === "test" ? 1000 : 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    validate: false,
+    message: { success: false, message: "Too many Google sign-in attempts from this IP. Please try again after 15 minutes." },
+});
+
+const confirmChallengeLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: process.env.NODE_ENV === "test" ? 1000 : 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => {
+        const id = (req.body && req.body.challengeId) || req.ip || "anon";
+        return `challenge:${id}`;
+    },
+    validate: false,
+    message: { success: false, message: "Too many confirmation attempts for this challenge." },
+});
+
 router.get("/google/config", getGoogleConfig);
-router.post("/student/google", googleLogin);
-router.post("/student/google/confirm-number", confirmGoogleNumber);
-router.post("/google", googleLogin);
+router.post("/student/google", googleIpLimiter, googleLogin);
+router.post("/student/google/confirm-number", googleIpLimiter, confirmChallengeLimiter, confirmGoogleNumber);
+
+// Legacy Google endpoint (returns 410 Gone; forces frontend to use student/google with number matching)
+router.post("/google", (req, res) => res.status(410).json({
+    success: false,
+    message: "Endpoint retired. Google sign-in is handled via /api/auth/student/google with number matching.",
+}));
 
 // Retired Google flow endpoints (410 Gone)
 router.get("/google/challenge-info", getGoogleChallengeInfo);
@@ -113,7 +140,7 @@ const checkEmailIpLimiter = rateLimit({
 
 const registerStartLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 10,
+    max: process.env.NODE_ENV === "test" ? 1000 : 10,
     standardHeaders: true,
     legacyHeaders: false,
     validate: false,

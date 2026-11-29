@@ -3,6 +3,16 @@ const path = require("path");
 const fs = require("fs");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 require("dotenv").config();
+
+// Critical startup checks: must refuse to start without JWT_SECRET or when NODE_ENV is 'test'
+if (!process.env.JWT_SECRET) {
+  console.error("FATAL: JWT_SECRET environment variable is missing. Server refusing to start.");
+  process.exit(1);
+}
+if (process.env.NODE_ENV === "test") {
+  console.error("FATAL: server.js refuses to start when NODE_ENV is 'test'. Test suites must import routes directly in-memory.");
+  process.exit(1);
+}
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
