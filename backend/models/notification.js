@@ -52,9 +52,20 @@ const notificationSchema = new mongoose.Schema(
         isRead: { type: Boolean, default: false },
         deliveryStatus: { type: String, enum: ["sent", "simulated", "failed"], default: "sent" },
         messageId: { type: String, default: null },
-        idempotencyKey: { type: String, sparse: true, unique: true, default: null }
+        idempotencyKey: { type: String, default: null }
     },
     { timestamps: true }
+);
+
+// Partial unique index: only indexes documents where idempotencyKey is an actual string.
+// Documents with null, undefined, or missing idempotencyKey are never indexed,
+// completely eliminating E11000 duplicate key errors on null.
+notificationSchema.index(
+    { idempotencyKey: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { idempotencyKey: { $type: "string" } }
+    }
 );
 
 // Helper static method for safe idempotent notification creation

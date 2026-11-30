@@ -21,6 +21,7 @@ const CollegeStudent = require("../backend/models/collegeStudent");
 const OneTimeCode = require("../backend/models/OneTimeCode");
 const OtpRateLimit = require("../backend/models/OtpRateLimit");
 const AuditLog = require("../backend/models/AuditLog");
+const Notification = require("../backend/models/notification");
 const { sha256, randomToken, randomOtp, maskEmail, maskUsn } = require("../backend/utils/secure");
 const generateToken = require("../backend/utils/generateToken");
 const { protect } = require("../backend/middleware/authMiddleware");
@@ -170,6 +171,59 @@ async function runStage1Tests() {
         // Test OneTimeCode TTL index configuration
         const otcFields = OneTimeCode.schema.paths;
         assert(otcFields.expiresAt.options.expires === 0, "OneTimeCode has TTL index with expires: 0");
+
+        // Test Notification partial unique index on idempotencyKey
+        await Notification.init();
+        const n1 = await Notification.create({
+            userEmail: "test1@univ.edu",
+            type: "general",
+            title: "Notice 1",
+            subject: "Notice 1"
+        });
+        const n2 = await Notification.create({
+            userEmail: "test2@univ.edu",
+            type: "general",
+            title: "Notice 2",
+            subject: "Notice 2",
+            idempotencyKey: null
+        });
+        const n3 = await Notification.create({
+            userEmail: "test3@univ.edu",
+            type: "general",
+            title: "Notice 3",
+            subject: "Notice 3"
+        });
+        assert(n1._id && n2._id && n3._id, "Three notifications without an idempotencyKey created successfully (no E11000)");
+
+        const nKeyA = await Notification.create({
+            userEmail: "test4@univ.edu",
+            type: "general",
+            title: "Key A",
+            subject: "Notice A",
+            idempotencyKey: "key_alpha"
+        });
+        const nKeyB = await Notification.create({
+            userEmail: "test5@univ.edu",
+            type: "general",
+            title: "Key B",
+            subject: "Notice B",
+            idempotencyKey: "key_beta"
+        });
+        assert(nKeyA._id && nKeyB._id, "Two notifications with different idempotency keys created successfully");
+
+        let dupKeyRejected = false;
+        try {
+            await Notification.create({
+                userEmail: "test6@univ.edu",
+                type: "general",
+                title: "Key Dup",
+                subject: "Notice Dup",
+                idempotencyKey: "key_alpha"
+            });
+        } catch (err) {
+            if (err.code === 11000) dupKeyRejected = true;
+        }
+        assert(dupKeyRejected, "Duplicate non-null idempotencyKey rejected with E11000");
 
         // Cleanup
         await User.deleteOne({ _id: user._id });
