@@ -142,20 +142,26 @@ async function sendRawEmail({
         const errorMsg = response.error.message || "";
         console.warn(`[EmailService] ⚠️ Resend API returned error for <${cleanTo}>:`, errorMsg);
 
-        // FREE-TIER DEMO ROUTING:
-        // When using Resend's free sandbox domain (onboarding@resend.dev), Resend strictly restricts delivery
-        // to the account owner's email address. We safely forward the notification to your verified test recipient
-        // so all 23+ email events can be demonstrated live without purchasing a custom domain!
-        const testRecipient = (process.env.RESEND_TEST_RECIPIENT || "solowinterr@gmail.com").toLowerCase().trim();
+        // DEV-ONLY DEMO ROUTING:
+        // When running in development with a Resend sandbox domain, Resend restricts delivery
+        // to the account owner's verified address. If RESEND_TEST_RECIPIENT is set and we are
+        // NOT in production, reroute so email events can be verified locally.
+        // In production this block is skipped entirely; a real send failure is returned as-is.
+        const testRecipient = (process.env.RESEND_TEST_RECIPIENT || "").toLowerCase().trim();
         const isSandboxRestricted =
           errorMsg.includes("testing emails to your own email address") ||
           errorMsg.includes("verify a domain");
 
-        if (isSandboxRestricted && testRecipient && cleanTo !== testRecipient) {
-          console.log(`[EmailService] 🔄 Free-Tier Demo Route: Rerouting notification for <${cleanTo}> to verified inbox <${testRecipient}>`);
+        if (
+          process.env.NODE_ENV !== "production" &&
+          isSandboxRestricted &&
+          testRecipient &&
+          cleanTo !== testRecipient
+        ) {
+          console.log(`[EmailService] Dev reroute: forwarding to test recipient (original address redacted)`);
           try {
-            const demoSubject = `[Demo: ${cleanTo}] ${subject}`;
-            const demoBanner = `<div style="background:#FAF7F2;border-left:4px solid #D97706;padding:12px;margin-bottom:16px;font-family:sans-serif;font-size:13px;color:#78350F;"><strong>ℹ️ Resend Free Tier Demo Mode:</strong> This notification was generated for student <code>${cleanTo}</code> and delivered to your verified test address for demonstration.</div>`;
+            const demoSubject = `[Dev reroute] ${subject}`;
+            const demoBanner = `<div style="background:#FAF7F2;border-left:4px solid #D97706;padding:12px;margin-bottom:16px;font-family:sans-serif;font-size:13px;color:#78350F;"><strong>ℹ️ Dev reroute:</strong> This notification was rerouted to your test address. It was NOT delivered to the original recipient.</div>`;
             const demoHtml = demoBanner + html;
 
             const demoResponse = await resend.emails.send({
@@ -163,26 +169,26 @@ async function sendRawEmail({
               to: [testRecipient],
               subject: demoSubject,
               html: demoHtml,
-              text: `[Demo for: ${cleanTo}]\n\n` + (text || templates.stripHtmlToText(html)),
+              text: `[Dev reroute]\n\n` + (text || templates.stripHtmlToText(html)),
               reply_to: cleanReplyTo,
               headers: headers,
-              tags: [...tags, { name: "demo_original_recipient", value: cleanTo.replace(/[^a-zA-Z0-9_-]/g, "_") }],
+              tags: tags,
             });
 
             if (demoResponse && demoResponse.data) {
               const demoMsgId = demoResponse.data.id;
-              console.log(`[EmailService] ✅ Demo email delivered via Resend to <${testRecipient}> (MsgID: ${demoMsgId})`);
+              console.log(`[EmailService] ✅ Dev reroute delivered via Resend (MsgID: ${demoMsgId})`);
               return {
                 success: true,
                 messageId: demoMsgId,
                 provider: "resend",
                 simulated: false,
                 demoRerouted: true,
-                originalRecipient: cleanTo,
+                originalRecipient: "redacted",
               };
             }
           } catch (demoErr) {
-            console.warn(`[EmailService] Demo reroute exception:`, demoErr.message);
+            console.warn(`[EmailService] Dev reroute exception:`, demoErr.message);
           }
         }
 

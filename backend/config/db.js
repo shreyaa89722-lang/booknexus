@@ -6,8 +6,13 @@ let mongodInstance = null;
 
 const connectDB = async () => {
   const isProduction = process.env.NODE_ENV === "production";
-  const uri = process.env.ATLAS_MONGO_URI || process.env.MONGO_URI;
+  const uri = process.env.MONGO_URI;
   const isAtlas = uri && uri.startsWith("mongodb") && !uri.includes("127.0.0.1") && !uri.includes("localhost");
+
+  if (!uri && isProduction) {
+    console.error("FATAL: MONGO_URI environment variable is not set. Cannot start in production without a database URI.");
+    process.exit(1);
+  }
 
   if (isAtlas) {
     try {
@@ -19,14 +24,14 @@ const connectDB = async () => {
       return;
     } catch (err) {
       if (isProduction) {
-        console.error(`🚨 Production MongoDB Atlas connection note: ${err.message}`);
-        console.error("Please verify that your MongoDB Atlas cluster network access allows 0.0.0.0/0 (Render IP access) and ATLAS_MONGO_URI is set.");
+        console.error(`🚨 Production MongoDB Atlas connection failed: ${err.message}`);
+        console.error("Please verify that your MongoDB Atlas cluster network access allows this server's IP and MONGO_URI is set correctly.");
         return;
       }
       console.warn(`⚠️ Atlas connection failed (${err.message}). Falling back to local persistent MongoDB...`);
     }
   } else if (isProduction) {
-    console.error("🚨 Notice: No valid ATLAS_MONGO_URI configured in production environment.");
+    console.error("🚨 Notice: No valid MONGO_URI configured in production environment.");
     return;
   }
 

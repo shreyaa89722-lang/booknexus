@@ -25,12 +25,10 @@ const CollegeStudent = require("../models/collegeStudent");
 async function runBackfill() {
     const isApply = process.argv.includes("--apply");
 
-    // Select Atlas URI if available, otherwise MONGO_URI
-    const uri = (process.env.ATLAS_MONGO_URI && !process.env.ATLAS_MONGO_URI.includes("127.0.0.1") && !process.env.ATLAS_MONGO_URI.includes("localhost"))
-        ? process.env.ATLAS_MONGO_URI
-        : ((process.env.MONGO_URI && !process.env.MONGO_URI.includes("127.0.0.1") && !process.env.MONGO_URI.includes("localhost"))
-            ? process.env.MONGO_URI
-            : (process.env.ATLAS_MONGO_URI || process.env.MONGO_URI));
+    // Connect to Atlas via MONGO_URI (must point to Atlas, not localhost)
+    const uri = (process.env.MONGO_URI && !process.env.MONGO_URI.includes("127.0.0.1") && !process.env.MONGO_URI.includes("localhost"))
+        ? process.env.MONGO_URI
+        : null;
 
     if (!uri) {
         console.error("FATAL: MongoDB URI environment variable is missing.");

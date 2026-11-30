@@ -1,3 +1,7 @@
+// Suppress email sends in all test environments — must come before any require() of backend modules
+process.env.RESEND_API_KEY = "";
+process.env.RESEND_TEST_RECIPIENT = "";
+
 const path = require("path");
 const backendNodeModules = path.resolve(__dirname, "../backend/node_modules");
 if (!module.paths.includes(backendNodeModules)) {

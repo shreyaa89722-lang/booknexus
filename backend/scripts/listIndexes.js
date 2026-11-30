@@ -26,9 +26,9 @@ const TARGET_COLLECTIONS = [
 ];
 
 async function run() {
-    const uri = process.env.ATLAS_MONGO_URI || process.env.MONGO_URI;
+    const uri = process.env.MONGO_URI;
     if (!uri) {
-        console.error("FATAL: No MONGO_URI or ATLAS_MONGO_URI found in environment.");
+        console.error("FATAL: No MONGO_URI found in environment.");
         process.exit(1);
     }
 

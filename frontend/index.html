@@ -26452,7 +26452,6 @@ function watch() { const p = document.getElementById('adminPanelAuth'); if (!p |
   (function() {
     var p = (window.location.protocol === 'file:' ? 'js/' : '/js/');
     var s1 = document.createElement('script');
-    s1.type = 'module';
     s1.src = p + 'authRequests.js';
     document.head.appendChild(s1);
     if (!window.__bridgeLoaded) {

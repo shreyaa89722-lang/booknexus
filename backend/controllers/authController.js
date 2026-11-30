@@ -453,7 +453,16 @@ const updatePreferences = asyncHandler(async (req, res) => {
         res.status(404);
         throw new Error("User not found");
     }
-    user.preferences = req.body.preferences || user.preferences;
+    const sanitizeStringArray = (v) =>
+        Array.isArray(v)
+            ? v.map((x) => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 20)
+            : null;
+    const incoming = (req.body && req.body.preferences) || {};
+    user.preferences = {
+        genres:   sanitizeStringArray(incoming.genres)   ?? (user.preferences ? user.preferences.genres   : undefined),
+        authors:  sanitizeStringArray(incoming.authors)  ?? (user.preferences ? user.preferences.authors  : undefined),
+        subjects: sanitizeStringArray(incoming.subjects) ?? (user.preferences ? user.preferences.subjects : undefined),
+    };
     await user.save();
     res.json({ success: true, data: user.preferences });
 });
@@ -520,15 +529,10 @@ const updateEmailPreferences = asyncHandler(async (req, res) => {
 // @route  POST /api/auth/logout
 const logoutUser = asyncHandler(async (req, res) => {
     try {
-        let userToNotify = req.user;
-        if (!userToNotify && req.body && (req.body.email || req.body.userId)) {
-            userToNotify = await User.findOne({
-                $or: [
-                    ...(req.body.email ? [{ email: req.body.email.toLowerCase().trim() }] : []),
-                    ...(req.body.userId ? [{ _id: req.body.userId }] : []),
-                ],
-            });
-        }
+        // req.user is guaranteed by the protect middleware on this route.
+        // We never look up a user from req.body to prevent unauthenticated
+        // logout-notification requests for arbitrary email addresses.
+        const userToNotify = req.user;
         if (userToNotify) {
             const emailEventService = require("../services/emailEventService");
             emailEventService.onUserLogout(userToNotify, {

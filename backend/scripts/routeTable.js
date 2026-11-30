@@ -171,8 +171,7 @@ uniqueRoutes.forEach((r) => {
             "/api/auth/forgot-password/verify-otp",
             "/api/auth/forgot-password/reset-password",
             "/api/auth/forgot-password",
-            "/api/auth/reset-password",
-            "/api/auth/logout"
+            "/api/auth/reset-password"
         ].includes(r.path);
 
         if (!hasAuthGuard && !hasLimiter && !isRetired) {

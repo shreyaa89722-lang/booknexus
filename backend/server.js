@@ -43,9 +43,29 @@ if (process.env.TRUST_PROXY === "true" || process.env.NODE_ENV === "production")
 }
 
 // --- Security middleware (order matters: these go early, before routes) ---
+// NOTE: 'unsafe-inline' in scriptSrc and scriptSrcAttr weakens XSS protection.
+// It is required here because frontend/index.html uses inline <script> blocks and
+// inline onclick/event attributes. The correct long-term fix is to move all inline
+// JS into external files and use a nonce-based CSP instead.
 app.use(helmet({
   crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
-  crossOriginResourcePolicy: { policy: "cross-origin" }
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com", "https://apis.google.com"],
+      scriptSrcAttr: ["'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
+      frameSrc: ["'self'", "https://accounts.google.com"],
+      connectSrc: ["'self'", "https://accounts.google.com"],
+      imgSrc: ["'self'", "data:", "blob:", "https:"],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
+      upgradeInsecureRequests: null,
+    },
+  },
 }));
 
 app.use(express.json({

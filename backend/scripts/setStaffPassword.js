@@ -15,7 +15,7 @@ function ask(q, hidden) {
 (async () => {
   const email = (process.argv[2] || "").toLowerCase().trim();
   if (!email) throw new Error("Usage: node scripts/setStaffPassword.js <email>");
-  const uri = process.env.ATLAS_MONGO_URI || process.env.MONGO_URI;
+  const uri = process.env.MONGO_URI;
   await mongoose.connect(uri);
   console.log(`Database: ${mongoose.connection.host} / ${mongoose.connection.name}`);
 

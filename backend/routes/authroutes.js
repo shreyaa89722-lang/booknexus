@@ -225,7 +225,7 @@ router.post("/forgot-password/reset-password", forgotPasswordReset);
 router.post("/forgot-password", forgotPasswordRequestOtp);
 router.post("/reset-password", forgotPasswordReset);
 
-router.post("/logout", logoutUser);
+router.post("/logout", protect, logoutUser);
 router.get("/me", protect, getMe);
 router.put("/preferences", protect, updatePreferences);
 router.get("/email-preferences", protect, getEmailPreferences);
