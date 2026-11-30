@@ -144,7 +144,7 @@ async function processNextJob() {
 
   if (!job) return null; // No pending work
 
-  console.log(`[EmailWorker] ⚡ Claimed job ${job._id} (${job.eventType}) for <${job.recipientEmailSnapshot}>`);
+  console.log(`[EmailWorker] ⚡ Claimed job ${job._id} (${job.eventType})`);
   return processJob(job);
 }
 

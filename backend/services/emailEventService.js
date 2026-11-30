@@ -28,7 +28,7 @@ async function resolveRecipient(userIdOrDoc) {
 
   const cleanEmail = user.email.toLowerCase().trim();
   if (!isValidEmail(cleanEmail)) {
-    console.warn(`[EmailEventService] Resolved user ${user._id} has invalid email: "${cleanEmail}"`);
+    console.warn(`[EmailEventService] Resolved user ${user._id} has invalid email format`);
     return null;
   }
 
@@ -104,7 +104,7 @@ async function queueEmailEvent({
 
     // 2. Check user notification preferences
     if (!isCategoryAllowedByUser(resolvedUser, category)) {
-      console.log(`[EmailEventService] Skipping event "${eventType}" for <${resolvedUser.email}>: Category "${category}" disabled by user preferences.`);
+      console.log(`[EmailEventService] Skipping event "${eventType}": Category "${category}" disabled by user preferences.`);
       return { success: true, skipped: true, reason: "category_disabled_by_preferences" };
     }
 
@@ -147,7 +147,7 @@ async function queueEmailEvent({
         status: "pending",
         scheduledAt,
       });
-      console.log(`[EmailEventService] 📥 Queued event "${eventType}" for <${resolvedUser.email}> (Key: ${key.slice(0, 12)}...)`);
+      console.log(`[EmailEventService] 📥 Queued event "${eventType}" (Key: ${key.slice(0, 12)}...)`);
     } catch (dbErr) {
       // Duplicate idempotency key (code 11000) means event was already queued
       if (dbErr.code === 11000) {

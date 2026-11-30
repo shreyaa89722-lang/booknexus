@@ -7,6 +7,15 @@ const templates = require("./emailTemplates");
 // In-memory fallback buffer of recent notifications (keeps up to 100 recent)
 const recentNotifications = [];
 
+// Log startup dev reroute status if active
+if (
+  process.env.NODE_ENV !== "production" &&
+  process.env.RESEND_TEST_RECIPIENT &&
+  process.env.RESEND_TEST_RECIPIENT.trim()
+) {
+  console.log("[EmailService] email reroute active (dev)");
+}
+
 /**
  * Resolves configured Resend client instance
  */
@@ -140,7 +149,7 @@ async function sendRawEmail({
 
       if (response && response.error) {
         const errorMsg = response.error.message || "";
-        console.warn(`[EmailService] ⚠️ Resend API returned error for <${cleanTo}>:`, errorMsg);
+        console.warn(`[EmailService] ⚠️ Resend API returned error for recipient:`, errorMsg);
 
         // DEV-ONLY DEMO ROUTING:
         // When running in development with a Resend sandbox domain, Resend restricts delivery
@@ -201,7 +210,7 @@ async function sendRawEmail({
       }
 
       const messageId = response && response.data ? response.data.id : ("resend-" + Date.now());
-      console.log(`[EmailService] ✅ Email dispatched via Resend to <${cleanTo}> (MsgID: ${messageId})`);
+      console.log(`[EmailService] ✅ Email dispatched via Resend (MsgID: ${messageId})`);
       return {
         success: true,
         messageId: messageId,
@@ -233,7 +242,7 @@ async function sendRawEmail({
         headers: headers,
       };
       const info = await smtp.sendMail(mailOptions);
-      console.log(`[EmailService] ✅ Email delivered via SMTP to <${cleanTo}> (MsgID: ${info.messageId})`);
+      console.log(`[EmailService] ✅ Email delivered via SMTP (MsgID: ${info.messageId})`);
       return {
         success: true,
         messageId: info.messageId,
@@ -248,7 +257,7 @@ async function sendRawEmail({
 
   // 3. Fallback Simulated Mode (for local dev & testing without active Resend API key)
   const simulatedId = "sim-" + Date.now() + "-" + Math.random().toString(36).substring(2, 8);
-  console.log(`[EmailService] 📧 Simulated Email to <${cleanTo}>: "${subject}" (Simulated ID: ${simulatedId})`);
+  console.log(`[EmailService] 📧 Simulated Email: "${subject}" (Simulated ID: ${simulatedId})`);
   return {
     success: true,
     messageId: simulatedId,
