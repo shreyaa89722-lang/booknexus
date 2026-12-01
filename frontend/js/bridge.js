@@ -9,7 +9,8 @@
 
   const isFile = window.location.protocol === "file:";
   const isLocal = isFile || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-  const API_BASE = window.API_BASE || (isFile ? "http://localhost:5000/api" : (isLocal ? (window.location.port === "3000" ? "/api" : (window.location.port === "5000" ? "/api" : "http://localhost:5000/api")) : "/api"));
+  const staticDevPorts = new Set(["5500", "5501", "5173", "4173"]);
+  const API_BASE = window.API_BASE || (isFile ? "http://localhost:5000/api" : (isLocal && staticDevPorts.has(window.location.port) ? "http://localhost:5000/api" : "/api"));
   let authToken = localStorage.getItem("booknexus_token") || "";
 
   // All 68 Real Sixth-Semester Students

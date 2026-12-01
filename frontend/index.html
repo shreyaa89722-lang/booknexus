@@ -5,21 +5,6 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>Book NEXUS | Academic Library & Student Rental Sanctuary</title>
     <link rel="preconnect" href="https://covers.openlibrary.org" crossorigin/>
-    <link rel="preconnect" href="https://books.google.com"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780374533557-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780073398204-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780807014271-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780078028229-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9781501111112-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780073529578-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9781501197277-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780073398273-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780143127741-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780133489798-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9781400062751-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9781118412930-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780441172719-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780062315007-L.jpg?default=false" fetchpriority="high"/>
     <meta name="description" content="Book NEXUS - University Library Borrowing & Secure Student Textbook Rentals."/>
 
     <!-- Google Fonts & Icons -->
@@ -3713,7 +3698,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
   "availableCopies": 2,
   "totalCopies": 3,
   "demand": 495,
-  "cover": "https://covers.openlibrary.org/b/isbn/9780073398204-L.jpg?default=false",
+  "cover": "",
   "isbn": "978-0073398204",
   "edition": "10th Edition",
   "publisher": "McGraw-Hill",
@@ -6594,7 +6579,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
   "availableCopies": 2,
   "totalCopies": 3,
   "demand": 465,
-  "cover": "https://covers.openlibrary.org/b/isbn/9780073398273-L.jpg?default=false",
+  "cover": "",
   "isbn": "978-0073398273",
   "edition": "8th Edition",
   "publisher": "McGraw-Hill",
@@ -19292,31 +19277,12 @@ textarea.pf-inp{resize:vertical;min-height:96px}
     /* ---- real book covers (Google Books by ISBN, Open Library as backup) ---- */
     const nxEsc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const nxCovers = {};
-    async function nxApiCovers(b) {
-        const i = String(b.isbn || '').replace(/[^0-9Xx]/g, ''), words = String(b.title).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 3);
-        const qs = [i && `isbn:${i}`, `intitle:${b.title}+inauthor:${String(b.author).split(/[&,]| et al/)[0].trim()}`].filter(Boolean), out = [];
-        for (const q of qs) {
-            try {
-                const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q).replace(/%2B/g, '+')}&maxResults=3&printType=books`);
-                const j = await r.json();
-                (j.items || []).forEach(it => {
-                    const t = String(it.volumeInfo?.title || '').toLowerCase(), l = it.volumeInfo?.imageLinks;
-                    if (l && (!words.length || words.some(w => t.includes(w)))) out.push((l.thumbnail || l.smallThumbnail).replace(/^http:/, 'https:').replace(/&edge=curl/, '').replace(/zoom=\d/, 'zoom=1'));
-                });
-            } catch (e) { }
-            if (out.length) break;
-        }
-        return out;
+    async function nxApiCovers() {
+        return [];
     }
     function nxCoverUrl(b) {
         if (nxCovers[b.id]) return nxCovers[b.id];
-        const i = String(b.isbn || '').replace(/[^0-9Xx]/g, '');
-        const direct = i ? [`https://books.google.com/books/content?vid=ISBN${i}&printsec=frontcover&img=1&zoom=1`, `https://covers.openlibrary.org/b/isbn/${i}-L.jpg?default=false`] : [];
-        const test = u => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 100 && im.naturalHeight >= 150 && im.naturalHeight / im.naturalWidth > 1.15 && im.naturalHeight / im.naturalWidth < 1.8); im.onerror = () => res(false); im.src = u; });
-        return nxCovers[b.id] = (async () => {
-            for (const u of [...await nxApiCovers(b), ...direct]) if (await test(u)) return u;
-            return null;
-        })();
+        return nxCovers[b.id] = Promise.resolve((b && b.cover) || (typeof window.bnxCoverArt === 'function' ? window.bnxCoverArt(b) : null));
     }
     function nxFillCovers(root, list) {
         list.forEach(b => nxCoverUrl(b).then(u => {
@@ -20728,93 +20694,28 @@ ${sub ? `<text x="150" y="${(y0 + L.length * lh + 6).toFixed(1)}" text-anchor="m
     }
     window.bnxCoverArt = art;
 
-    /* ---------- finding the real cover: several free sources, tried in order, each one checked before it is used ---------- */
-    let live = 0; const wait = [];
-    const pump = () => { while (live < 16 && wait.length) { live++; wait.shift()(); } };
-    const slot = hi => new Promise(go => { hi ? wait.unshift(go) : wait.push(go); pump(); });
-    const release = () => { live--; pump(); };
-    const probe = u => new Promise(res => {
-        const im = new Image(); let fin = false;
-        const end = v => { if (fin) return; fin = true; clearTimeout(t); im.onload = im.onerror = null; res(v); };
-        const t = setTimeout(() => end(false), 8000);
-        im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight, r = h / (w || 1); end(w >= 200 && h >= 280 && r > 1.1 && r < 1.95); };
-        im.onerror = () => end(false);
-        im.src = u;
-    });
-    const first = async list => { for (const u of list) if (await probe(u)) return u; return null; };
-    const getJSON = async u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); try { const r = await fetch(u, { signal: c.signal }); return r.ok ? await r.json() : null; } catch (e) { return null; } finally { clearTimeout(t); } };
-    const words = t => String(t).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 3);
-    const lead = a => String(a || '').split(/\s*(?:&|,| and | et al)\s*/)[0].replace(/\(.*?\)/g, '').trim();
-    const gb = id => [`https://books.google.com/books/content?id=${id}&printsec=frontcover&img=1&zoom=1&w=500`, `https://books.google.com/books/content?id=${id}&printsec=frontcover&img=1&zoom=1`];
-    async function viaGoogle(q, need) {
-        const j = await getJSON(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=5&printType=books`), ids = [];
-        ((j && j.items) || []).forEach(it => { const v = it.volumeInfo || {}; if (!v.imageLinks) return; const t = String(v.title || '').toLowerCase(); if (!need.length || need.some(w => t.includes(w))) ids.push(it.id); });
-        for (const id of ids.slice(0, 3)) { const u = await first(gb(id)); if (u) return u; }
-        return null;
-    }
-    async function viaOL(b) {
-        const j = await getJSON(`https://openlibrary.org/search.json?title=${encodeURIComponent(String(b.title).split(':')[0])}&author=${encodeURIComponent(lead(b.author))}&limit=6&fields=title,cover_i`);
-        for (const d of ((j && j.docs) || []).filter(d => d.cover_i).slice(0, 3)) { const u = `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg?default=false`; if (await probe(u)) return u; }
-        return null;
-    }
-    const anyOf = arr => Promise.any(arr.map(p => p.then(x => x || Promise.reject()))).catch(() => null);
-    async function find(b) {
-        const i = digits(b.isbn), i10 = isbn10(i), main = String(b.title).split(':')[0].trim(), need = words(main), st = [];
-        if (i) st.push(`https://covers.openlibrary.org/b/isbn/${i}-L.jpg?default=false`);
-        if (i10) st.push(`https://m.media-amazon.com/images/P/${i10}.01.LZZZZZZZ.jpg`, `https://images-na.ssl-images-amazon.com/images/P/${i10}.01.LZZZZZZZ.jpg`);
-        const early = anyOf(st.map(u => probe(u).then(ok => ok ? u : null)));
-        const quick = await Promise.race([early, new Promise(r => setTimeout(() => r('t'), 2500))]);
-        if (quick && quick !== 't') return quick;
-        const late = [early];
-        if (i) late.push(viaGoogle(`isbn:${i}`, []));
-        late.push(viaOL(b), viaGoogle(`intitle:${main} inauthor:${lead(b.author)}`, need));
-        return anyOf(late);
-    }
-    const memo = new Map(), tried = new WeakSet();
-    function cover(b, hi) {
+    /* ---------- cover resolution without CSP-blocked third-party search fetches ---------- */
+    const memo = new Map();
+    function cover(b) {
         const m = memo.get(b.id); if (m && m.b === b) return m.p;
-        const ck = 'bnxd:' + (digits(b.isbn) || b.title); let hit = null; try { hit = localStorage.getItem(ck); } catch (e) { } if (hit) { const q = Promise.resolve(hit); memo.set(b.id, { b, p: q }); return q; }
-        const p = (async () => { await slot(hi); try { const r = await find(b); if (r) try { localStorage.setItem(ck, r); } catch (e) { } return r; } catch (e) { return null; } finally { release(); } })();
+        const p = Promise.resolve((b && b.cover && !SEEDED.test(b.cover)) ? b.cover : ((b && b.cover) || art(b)));
         memo.set(b.id, { b, p }); return p;
     }
-
-    /* ---------- put the real cover everywhere that book is shown ---------- */
-    const map = Object.create(null);
-    const swap = (im, u) => { im.dataset.bnx = '1'; im.removeAttribute('srcset'); im.src = u; };
-    function apply(b, u) {
-        if (!u || !b || b.cover === u) return; const old = b.cover;
-        if (old && booksData.filter(x => x.cover === old).length === 1) {
-            map[old] = u;
-            document.querySelectorAll('img').forEach(im => { if (im.getAttribute('src') === old) swap(im, u); });
-        }
-        b.cover = u;
-    }
-    const fix = im => { const s = im.getAttribute('src'); if (s && map[s] && !im.dataset.bnx) swap(im, map[s]); };
-    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG') fix(n); else if (n.querySelectorAll) n.querySelectorAll('img').forEach(fix); }))).observe(document.body, { childList: true, subtree: true });
-    function scan() {
-        [...booksData].sort((x, y) => (y.demand || 0) - (x.demand || 0)).forEach(b => {
-            if (!b || !b.title || tried.has(b) || !SEEDED.test(b.cover || '')) return;
-            tried.add(b); cover(b).then(u => apply(b, u));
-        });
-    }
-    /* Home gallery / hero use this: real cover first, designed cover if nothing can be found */
-    if (typeof nxCoverUrl === 'function') nxCoverUrl = b => SEEDED.test(b.cover || '') ? cover(b, true).then(u => { apply(b, u); return u || art(b); }) : Promise.resolve(b.cover || art(b));
+    /* Home gallery / hero use this: existing book cover, falling back cleanly to designed cover */
+    if (typeof nxCoverUrl === 'function') nxCoverUrl = b => Promise.resolve((b && b.cover) || art(b));
     if (typeof nxFillCovers === 'function') nxFillCovers = function (root, list) {
         list.forEach(b => {
-            const q = `img[data-cid="${b.id}"]`, a = art(b);
-            root.querySelectorAll(q).forEach(im => { if (!im.getAttribute('src')) { im.onload = () => im.classList.add('ld'); im.src = a; } });
-            nxCoverUrl(b).then(u => { if (!u) return; root.querySelectorAll(q).forEach(im => { im.onload = () => im.classList.add('ld'); if (im.getAttribute('src') !== u) im.src = u; }); });
+            const q = `img[data-cid="${b.id}"]`, u = (b && b.cover) || art(b);
+            root.querySelectorAll(q).forEach(im => { im.onload = () => im.classList.add('ld'); if (im.getAttribute('src') !== u) im.src = u; });
         });
     };
     window.bnxCover = cover;
-    scan(); setInterval(scan, 1000);
 })();
 </script>
 <script id="bnxNoBroken">
-/* Book NEXUS: a book image can never stay broken or blank - it is re-resolved to the real cover, and only if no source has one does the designed cover appear */
+/* Book NEXUS: fall back cleanly to designed SVG cover if an image fails */
 (function () {
     'use strict';
-    const byCover = u => (window.booksData || (typeof booksData !== 'undefined' ? booksData : [])).find(b => b && b.cover === u);
     const bookOf = im => {
         const s = im.getAttribute('src') || '', L = (typeof booksData !== 'undefined' ? booksData : []);
         let b = L.find(x => x && x.cover === s);
@@ -20822,27 +20723,14 @@ ${sub ? `<text x="150" y="${(y0 + L.length * lh + 6).toFixed(1)}" text-anchor="m
         if (!b) { const a = (im.getAttribute('alt') || '').replace(/^Cover of\s*/i, '').trim(); if (a) b = L.find(x => x && x.title === a); }
         return b;
     };
-    const fixing = new WeakSet();
-    async function heal(im) {
-        if (fixing.has(im) || im.dataset.bnxDone) return; fixing.add(im);
-        const b = bookOf(im); if (!b || !window.bnxCover) return;
-        im.style.opacity = ''; 
-        let u = null; try { u = await window.bnxCover(b, true); } catch (e) { }
-        if (u && u !== im.getAttribute('src')) { im.src = u; im.classList.add('ld'); }
-        else if (!u && window.bnxCoverArt) { im.src = window.bnxCoverArt(b); im.classList.add('ld'); }
-        im.dataset.bnxDone = '1'; im.style.display = '';
+    function heal(im) {
+        if (im.dataset.bnxDone) return;
+        im.dataset.bnxDone = '1';
+        const b = bookOf(im);
+        if (b && window.bnxCoverArt) { im.src = window.bnxCoverArt(b); im.classList.add('ld'); }
+        im.style.display = '';
     }
-    document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && !(t.src || '').startsWith('data:')) { t.removeAttribute('loading'); heal(t); } }, true);
-    /* sweep: eager-load every book image and heal any that finished loading with nothing in it */
-    function sweep() {
-        document.querySelectorAll('img').forEach(im => {
-            if (im.loading === 'lazy' && /openlibrary|books\.google|media-amazon/.test(im.src)) im.loading = 'eager';
-            if (im.complete && im.getAttribute('src') && im.naturalWidth < 2 && !im.dataset.bnxDone) heal(im);
-        });
-    }
-    setInterval(sweep, 500); document.addEventListener('DOMContentLoaded', sweep);
-    const eager = im => { if (im.loading === 'lazy') im.loading = 'eager'; im.decoding = 'async'; };
-    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG') eager(n); else if (n.querySelectorAll) n.querySelectorAll('img').forEach(eager); }))).observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && !(t.src || '').startsWith('data:')) { heal(t); } }, true);
 })();
 </script>
 
