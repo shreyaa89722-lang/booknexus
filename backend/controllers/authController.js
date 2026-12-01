@@ -525,14 +525,19 @@ const updateEmailPreferences = asyncHandler(async (req, res) => {
     });
 });
 
-// @desc   Logout user / invalidate session
+// @desc   Logout user / invalidate session across all devices via tokenVersion bump
 // @route  POST /api/auth/logout
 const logoutUser = asyncHandler(async (req, res) => {
+    const updatedUser = await User.findByIdAndUpdate(
+        req.user._id,
+        { $inc: { tokenVersion: 1 } },
+        { new: true }
+    );
     try {
         // req.user is guaranteed by the protect middleware on this route.
         // We never look up a user from req.body to prevent unauthenticated
         // logout-notification requests for arbitrary email addresses.
-        const userToNotify = req.user;
+        const userToNotify = updatedUser || req.user;
         if (userToNotify) {
             const emailEventService = require("../services/emailEventService");
             emailEventService.onUserLogout(userToNotify, {

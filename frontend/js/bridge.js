@@ -2931,7 +2931,19 @@
         }
       } catch (e) { console.warn('Sign-out farewell notice:', e); }
 
-      // 3. Clear session and return to guest homepage
+      // 3. Notify backend to revoke tokenVersion before clearing local session
+      const tokenToRevoke = authToken || localStorage.getItem('booknexus_token');
+      if (tokenToRevoke) {
+        try {
+          fetch(`${API_BASE}/auth/logout`, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + tokenToRevoke },
+            keepalive: true,
+          }).catch(() => {});
+        } catch (e) {}
+      }
+
+      // 4. Clear session and return to guest homepage
       authToken = null;
       window.__googleOnboardingData = null;
       localStorage.removeItem('booknexus_token');
