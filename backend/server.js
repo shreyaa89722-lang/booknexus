@@ -22,6 +22,7 @@ const rateLimit = require("express-rate-limit");
 const mongoSanitize = require("express-mongo-sanitize");
 
 const connectDB = require("./config/db");
+const { createCorsOptions } = require("./config/corsOptions");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 
 const authRoutes = require("./routes/authroutes");
@@ -86,33 +87,8 @@ app.use(express.urlencoded({ extended: true }));
 // Strips out any $ or . operators from request data to block NoSQL injection
 app.use(mongoSanitize());
 
-// Production CORS Configuration
-const allowedOrigins = [
-  "http://localhost:3000",
-  "http://localhost:5000",
-  "http://127.0.0.1:3000",
-  "http://127.0.0.1:5000",
-  "https://booknexus-lemon.vercel.app",
-  "https://booknexus-winterwinty.vercel.app",
-  ...(process.env.CLIENT_URL ? process.env.CLIENT_URL.split(",").map(o => o.trim()) : [])
-];
-
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin) return callback(null, true);
-    if (
-      allowedOrigins.includes(origin) ||
-      origin.endsWith(".vercel.app") ||
-      (process.env.CLIENT_URL && process.env.CLIENT_URL.includes(origin))
-    ) {
-      return callback(null, true);
-    }
-    return callback(null, true);
-  },
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"]
-}));
+// Strict Exact-Match CORS Configuration (no allow-all fallback, no substring match)
+app.use(cors(createCorsOptions()));
 
 if (process.env.NODE_ENV !== "test") app.use(morgan("dev"));
 
