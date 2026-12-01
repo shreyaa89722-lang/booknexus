@@ -480,11 +480,11 @@ const sendOtpNotification = async (user, otp, purpose = "Verification", meta = {
     user,
     userEmail: email,
     type: "otp",
-    title: `Your OTP Code: ${otp}`,
-    subject: `Book Nexus Verification Code: ${otp}`,
-    preview: `Your one-time password (OTP) code is ${otp}. Valid for 10 minutes.`,
+    title: "BookNexus Verification Code",
+    subject: "Your BookNexus Pickup Verification Code",
+    preview: "Use the 6-digit verification code inside to confirm pickup.",
     html,
-    meta: { otp, purpose, ...meta },
+    meta: { purpose, ...meta },
   });
 };
 

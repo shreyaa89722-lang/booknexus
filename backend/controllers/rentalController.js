@@ -309,7 +309,7 @@ const penaltyRental = asyncHandler(async (req, res) => {
     }
 
     const msPerDay = 24 * 60 * 60 * 1000;
-    const daysOverdue = Math.max(1, Math.ceil((Date.now() - new Date(existing.dueDate).getTime()) / msPerDay));
+    const daysOverdue = Math.max(1, Math.floor((Date.now() - new Date(existing.dueDate).getTime()) / msPerDay));
     const finePerDay = getFinePerDay();
     const totalGrossFine = daysOverdue * finePerDay;
     const alreadyPaid = Number(existing.penaltyPaid || 0);
