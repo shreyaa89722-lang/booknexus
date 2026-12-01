@@ -43,6 +43,11 @@ const transactionSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
+    refundedAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     currency: {
       type: String,
       default: "INR",
