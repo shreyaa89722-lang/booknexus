@@ -38,3 +38,4 @@ blockchain/cache/
 scratch/
 frontend/*2026*.html
 test-results/
+e2e/artifacts/
