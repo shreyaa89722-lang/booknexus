@@ -826,7 +826,8 @@
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'numberMatchModal';
-        modal.className = 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+        modal.className = 'fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+        modal.style.zIndex = '90';
         modal.innerHTML = `
           <div class="bg-brand-ivory dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 sm:p-8 relative border border-brand-rosewood/20 dark:border-zinc-800 shadow-2xl text-center">
             <h3 class="text-xl font-bold mb-2">Google Sign-in Verification</h3>
@@ -842,6 +843,7 @@
         const numEl = document.getElementById('nxaVNumberMatch');
         if (numEl) numEl.textContent = displayedNumber;
         modal.classList.remove('hidden');
+        modal.style.zIndex = '90';
         modal.style.display = 'flex';
       }
 
@@ -2897,7 +2899,8 @@
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'setPasswordModal';
-        modal.className = 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+        modal.className = 'fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+        modal.style.zIndex = '90';
         modal.innerHTML = `
           <div class="bg-brand-ivory dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 sm:p-8 relative border border-brand-rosewood/20 dark:border-zinc-800 shadow-2xl">
             <h3 class="text-xl font-bold mb-2 text-center text-brand-burgundy dark:text-brand-rosewood">Set Your Account Password</h3>
