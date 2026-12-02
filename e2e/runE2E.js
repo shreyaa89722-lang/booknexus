@@ -817,7 +817,7 @@ async function executeRun(browser, runIndex) {
       const utrRes = await fetchJson(`${BASE_URL}/api/payments/submit-utr`, {
         method: "POST",
         headers: { Authorization: `Bearer ${renterTok}` },
-        body: { transactionRef: txnRef, gatewayReference: "E2EUTR123456" },
+        body: { transactionRef: txnRef, utrNumber: "E2EUTR123456" },
       });
       assertCond(utrRes.status === 200, "UTR submitted");
 
@@ -844,7 +844,7 @@ async function executeRun(browser, runIndex) {
       const refRes = await fetchJson(`${BASE_URL}/api/payments/refund`, {
         method: "POST",
         headers: { Authorization: `Bearer ${libTok}` },
-        body: { transactionRef: txnRef, reason: "E2E deposit release" },
+        body: { transactionRef: txnRef, amount: initPay.json.data.amount || 300, note: "E2E deposit release" },
       });
       assertCond(refRes.status === 200 && refRes.json.data.status === "refunded", "Deposit refunded -> status 'refunded'");
 
