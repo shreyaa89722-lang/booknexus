@@ -35,4 +35,14 @@ function createCorsOptions(env = process.env) {
   };
 }
 
-module.exports = { getAllowedOrigins, createCorsOptions };
+function warnIfMissingClientUrlInProd(env = process.env, logger = console) {
+  if (env.NODE_ENV === "production" && !String(env.CLIENT_URL || "").trim()) {
+    logger.warn(
+      "WARNING: CLIENT_URL is empty while NODE_ENV=production. Exact-origin CORS will reject all cross-origin browser requests until CLIENT_URL is configured."
+    );
+    return true;
+  }
+  return false;
+}
+
+module.exports = { getAllowedOrigins, createCorsOptions, warnIfMissingClientUrlInProd };

@@ -22,7 +22,7 @@ const rateLimit = require("express-rate-limit");
 const mongoSanitize = require("express-mongo-sanitize");
 
 const connectDB = require("./config/db");
-const { createCorsOptions } = require("./config/corsOptions");
+const { createCorsOptions, warnIfMissingClientUrlInProd } = require("./config/corsOptions");
 const { createStaticOptions } = require("./config/staticOptions");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 
@@ -89,6 +89,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(mongoSanitize());
 
 // Strict Exact-Match CORS Configuration (no allow-all fallback, no substring match)
+warnIfMissingClientUrlInProd(process.env, console);
 app.use(cors(createCorsOptions()));
 
 if (process.env.NODE_ENV !== "test") app.use(morgan("dev"));

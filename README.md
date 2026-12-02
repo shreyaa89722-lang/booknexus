@@ -30,6 +30,12 @@ cp .env.example .env
 ```
 Ensure `backend/.env` has your database and Resend credentials configured. (If `RESEND_API_KEY` is omitted, the system runs safely in simulation mode).
 
+### CORS & Allowed Origins (`CLIENT_URL`)
+- CORS uses **strict exact-origin matching** (no wildcards or substring matching, `credentials: false`).
+- Configure `CLIENT_URL` as a single origin (`https://your-site.vercel.app`) or a comma-separated list (`https://your-site.vercel.app,http://localhost:5000`); trailing slashes are stripped automatically.
+- In non-production (`NODE_ENV !== "production"`), `http://localhost:5000`, `http://localhost:5173`, and `http://127.0.0.1:5000` are also allowed.
+- In `NODE_ENV=production`, if `CLIENT_URL` is empty, the server logs a startup warning and rejects cross-origin browser requests (same-origin requests with no `Origin` header still work).
+
 ### 2. Start Backend & Email Worker
 ```bash
 cd backend

@@ -620,6 +620,29 @@ async function main() {
     "B5: routeTable.js reports GET /api/books as PUBLIC (none), POST /api/books as protect+authorize, and probes retired routes dynamically"
   );
 
+  // --- B6: Production CLIENT_URL empty startup warning & README CORS docs ---
+  const { warnIfMissingClientUrlInProd } = require("../backend/config/corsOptions");
+  const warnedMsgs = [];
+  const didWarnEmptyProd = warnIfMissingClientUrlInProd(
+    { NODE_ENV: "production", CLIENT_URL: "" },
+    { warn: (m) => warnedMsgs.push(m) }
+  );
+  const didWarnSetProd = warnIfMissingClientUrlInProd(
+    { NODE_ENV: "production", CLIENT_URL: "https://booknexus.example.com" },
+    { warn: (m) => warnedMsgs.push(m) }
+  );
+  const readmeSrc = fs.readFileSync(path.resolve(__dirname, "../README.md"), "utf8");
+  assert(
+    didWarnEmptyProd === true &&
+      !didWarnSetProd &&
+      warnedMsgs.length === 1 &&
+      warnedMsgs[0].includes("CLIENT_URL") &&
+      serverSrc.includes("warnIfMissingClientUrlInProd") &&
+      readmeSrc.includes("CLIENT_URL") &&
+      readmeSrc.toLowerCase().includes("comma-separated"),
+    "B6: warnIfMissingClientUrlInProd warns when CLIENT_URL is empty in production and README documents exact-origin CORS"
+  );
+
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   process.exit(failed > 0 ? 1 : 0);
 }
