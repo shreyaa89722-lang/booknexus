@@ -1409,6 +1409,67 @@
             ? window.__googleOnboardingData.email
             : (document.getElementById('nxlNwEm')?.textContent.split('·')[0].trim() || window.__currentAuthEmail || (document.getElementById('nxlEm')?.value || '').trim().toLowerCase());
 
+          if (isGoogle) {
+            const googleObTok = (window.__googleOnboardingData && window.__googleOnboardingData.token) || getOnboardingToken();
+            const verifyRes = await fetch(`${API_BASE}/auth/onboarding/verify-identity`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(googleObTok ? { 'Authorization': `Bearer ${googleObTok}` } : {})
+              },
+              body: JSON.stringify({
+                name,
+                usn: rawUsn,
+                dob
+              })
+            });
+            const json = await verifyRes.json().catch(() => ({}));
+            if (!verifyRes.ok || !json.success) {
+              if (verifyRes.status === 401) {
+                clearOnboardingState();
+                kit.banner('Your 30-minute sign-up session expired. Please start again.', 'bad');
+                return;
+              }
+              const msg = json.message || 'Verification failed. Please check your details.';
+              if (json.field === 'dob') kit.fieldErr('nxlDob', msg);
+              else if (json.field === 'usn') kit.fieldErr('nxlUsn', msg);
+              else if (json.field === 'name') kit.fieldErr('nxlName', msg);
+              else kit.banner(msg, 'bad');
+              return;
+            }
+
+            setOnboardingToken(googleObTok);
+            window.__googleOnboardingData = Object.assign({}, window.__googleOnboardingData || {}, {
+              email: regEmail,
+              name: (json.data && json.data.name) || name,
+              usn: (json.data && json.data.usn) || rawUsn,
+              dob,
+              password: pw,
+              token: googleObTok
+            });
+
+            window.nxlStep(2);
+            const nickEl = document.getElementById('nxlNick');
+            const defaultNick = ((json.data && json.data.name) || name).split(' ')[0] || '';
+            if (nickEl && !nickEl.value.trim()) {
+              nickEl.value = defaultNick;
+            }
+            saveOnboardingDraft({
+              flow: 'google',
+              step: 2,
+              email: regEmail,
+              name: (json.data && json.data.name) || name,
+              usn: (json.data && json.data.usn) || rawUsn,
+              dob,
+              preferredName: nickEl ? nickEl.value : defaultNick,
+              bio: (document.getElementById('nxlBio')?.value || ''),
+              quizAnswers: window.__googleQuizAnswers
+            });
+            const modalBody = form.closest('.overflow-y-auto') || form;
+            if (modalBody && modalBody.scrollTo) modalBody.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+
           // 1. Initiate registration verification code via /student/register/start
           const startRes = await fetch(`${API_BASE}/auth/student/register/start`, {
             method: 'POST',
