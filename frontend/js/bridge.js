@@ -66,6 +66,30 @@
     }
   }
 
+  function escapeHtml(value) {
+    if (typeof window !== "undefined" && typeof window.nxEscapeHtml === "function") {
+      return window.nxEscapeHtml(value);
+    }
+    if (value === null || value === undefined) return "";
+    return String(value).replace(/[&<>"']/g, function (ch) {
+      return (
+        ch === "&" ? "&amp;" :
+        ch === "<" ? "&lt;" :
+        ch === ">" ? "&gt;" :
+        ch === '"' ? "&quot;" :
+        "&#39;"
+      );
+    });
+  }
+
+  function sanitizeEmailHtml(rawHtml) {
+    return String(rawHtml || "")
+      .replace(/<\s*(script|iframe|object|embed|svg|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+      .replace(/<\s*(script|iframe|object|embed|svg)[^>]*\/?>/gi, "")
+      .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+      .replace(/javascript\s*:/gi, "");
+  }
+
   // Roster and student identity come strictly from the backend API.
   const REAL_STUDENTS = [];
   const COLLEGE_RECORDS = {};
@@ -752,7 +776,7 @@
           <div class="bg-brand-ivory dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 sm:p-8 relative border border-brand-rosewood/20 dark:border-zinc-800 shadow-2xl text-center">
             <h3 class="text-xl font-bold mb-2">Google Sign-in Verification</h3>
             <p class="text-sm text-zinc-600 dark:text-zinc-400 mb-4">Select the number matching your sign-in prompt:</p>
-            <div class="text-4xl font-extrabold text-brand-burgundy dark:text-brand-rosewood mb-6 tracking-wider" id="nxaVNumberMatch">${displayedNumber}</div>
+            <div class="text-4xl font-extrabold text-brand-burgundy dark:text-brand-rosewood mb-6 tracking-wider" id="nxaVNumberMatch">${escapeHtml(displayedNumber)}</div>
             <div id="nxaNumberMatchOptions" class="grid grid-cols-3 gap-3 mb-4"></div>
             <p id="nxaNumberMatchErr" class="text-xs text-red-500 hidden mb-3"></p>
             <button type="button" id="nxaNumberMatchCancel" class="text-xs text-zinc-500 hover:underline">Cancel</button>
@@ -2974,7 +2998,7 @@
     if (recipEl) recipEl.textContent = 'To: ' + (notif.userEmail || (currentUser && currentUser.email) || '');
     if (dateEl) dateEl.textContent = notif.createdAt ? new Date(notif.createdAt).toLocaleString() : 'Just now';
     if (bodyEl) {
-      bodyEl.innerHTML = notif.html || `<p>${notif.preview || notif.title}</p>`;
+      bodyEl.innerHTML = notif.html ? sanitizeEmailHtml(notif.html) : `<p>${escapeHtml(notif.preview || notif.title)}</p>`;
     }
     if (modal) {
       modal.classList.remove('hidden');
@@ -3079,15 +3103,15 @@
               <div onclick="window.openEmailPreview(${idx})" class="p-3 rounded-xl bg-white dark:bg-brand-darkCard border border-brand-rosewood/15 hover:border-brand-rosewood/40 shadow-sm cursor-pointer transition-all hover:-translate-y-0.5 space-y-1.5">
                 <div class="flex items-center justify-between gap-1">
                   <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${conf.color}">
-                    <span class="material-symbols-outlined text-[11px]">${conf.icon}</span>
-                    ${conf.label}
+                    <span class="material-symbols-outlined text-[11px]">${escapeHtml(conf.icon)}</span>
+                    ${escapeHtml(conf.label)}
                   </span>
-                  <span class="text-[10px] text-gray-400 font-medium">${timeStr}</span>
+                  <span class="text-[10px] text-gray-400 font-medium">${escapeHtml(timeStr)}</span>
                 </div>
-                <h4 class="font-bold text-xs text-brand-rosewood dark:text-white line-clamp-1">${n.title}</h4>
-                <p class="text-[11px] text-gray-600 dark:text-gray-300 line-clamp-2">${n.preview || n.subject}</p>
+                <h4 class="font-bold text-xs text-brand-rosewood dark:text-white line-clamp-1">${escapeHtml(n.title)}</h4>
+                <p class="text-[11px] text-gray-600 dark:text-gray-300 line-clamp-2">${escapeHtml(n.preview || n.subject)}</p>
                 <div class="flex justify-between items-center pt-1 text-[10px] text-brand-rosewood dark:text-brand-dustyRose font-bold">
-                  <span>To: ${n.userEmail}</span>
+                  <span>To: ${escapeHtml(n.userEmail)}</span>
                   <span class="inline-flex items-center gap-0.5 underline">View Full Email &rarr;</span>
                 </div>
               </div>
@@ -3437,7 +3461,7 @@
       case 'initiated':
         return `<span class="inline-flex items-center gap-1 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-300">Initiated</span>`;
       case 'pending':
-        return `<span class="inline-flex items-center gap-1 bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-300" title="UTR: ${utr || ''}">⏳ Pending Verification</span>`;
+        return `<span class="inline-flex items-center gap-1 bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-300" title="UTR: ${escapeHtml(utr || '')}">⏳ Pending Verification</span>`;
       case 'successful':
         return `<span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-300">✓ Successful</span>`;
       case 'rejected':
@@ -3445,7 +3469,7 @@
       case 'refunded':
         return `<span class="inline-flex items-center gap-1 bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200 text-[10px] font-bold px-2 py-0.5 rounded-full border border-purple-300">↺ Refunded</span>`;
       default:
-        return `<span class="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded">${status}</span>`;
+        return `<span class="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded">${escapeHtml(status)}</span>`;
     }
   }
 
@@ -3503,16 +3527,17 @@
     tbody.innerHTML = liveTransactions.map(t => {
       const bTitle = t.book?.title || t.type?.replace(/_/g, ' ') || 'Library Material';
       const dateStr = new Date(t.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      const safeRef = escapeHtml(t.transactionRef);
       return `
         <tr class="hover:bg-brand-parchment/50">
-          <td class="py-3 px-4 font-mono font-bold">${t.transactionRef}</td>
-          <td class="py-3 px-4 font-bold">${bTitle}</td>
-          <td class="py-3 px-4"><span class="bg-brand-rosewood/10 text-brand-rosewood text-[10px] font-bold px-2 py-0.5 rounded uppercase">${t.type?.replace(/_/g, ' ')}</span></td>
-          <td class="py-3 px-4">${dateStr}</td>
+          <td class="py-3 px-4 font-mono font-bold">${safeRef}</td>
+          <td class="py-3 px-4 font-bold">${escapeHtml(bTitle)}</td>
+          <td class="py-3 px-4"><span class="bg-brand-rosewood/10 text-brand-rosewood text-[10px] font-bold px-2 py-0.5 rounded uppercase">${escapeHtml(t.type?.replace(/_/g, ' '))}</span></td>
+          <td class="py-3 px-4">${escapeHtml(dateStr)}</td>
           <td class="py-3 px-4 font-bold text-brand-rosewood">₹${Number(t.amount).toFixed(2)}</td>
           <td class="py-3 px-4">${getStatusBadge(t.status, t.gatewayReference)}</td>
           <td class="py-3 px-4 text-right">
-            <button onclick="previewReceipt('${t.transactionRef}')" class="text-xs font-bold text-brand-rosewood hover:underline">View Receipt</button>
+            <button onclick="previewReceipt('${safeRef}')" class="text-xs font-bold text-brand-rosewood hover:underline">View Receipt</button>
           </td>
         </tr>
       `;
@@ -3539,23 +3564,24 @@
       const bTitle = t.book?.title || t.type?.replace(/_/g, ' ') || 'Library Material';
       const dateStr = new Date(t.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
       const isPending = t.status === 'pending';
+      const safeRef = escapeHtml(t.transactionRef);
       return `
         <tr class="hover:bg-brand-parchment/50">
-          <td class="py-3 px-4 font-mono font-bold">${t.transactionRef}</td>
-          <td class="py-3 px-4 font-bold">${bTitle}<br><span class="text-[10px] text-gray-500 font-normal">Student: ${t.user?.name || 'Student'} (${t.user?.usn || ''})</span></td>
-          <td class="py-3 px-4"><span class="bg-brand-rosewood/10 text-brand-rosewood text-[10px] font-bold px-2 py-0.5 rounded uppercase">${t.type?.replace(/_/g, ' ')}</span></td>
-          <td class="py-3 px-4">${dateStr}</td>
+          <td class="py-3 px-4 font-mono font-bold">${safeRef}</td>
+          <td class="py-3 px-4 font-bold">${escapeHtml(bTitle)}<br><span class="text-[10px] text-gray-500 font-normal">Student: ${escapeHtml(t.user?.name || 'Student')} (${escapeHtml(t.user?.usn || '')})</span></td>
+          <td class="py-3 px-4"><span class="bg-brand-rosewood/10 text-brand-rosewood text-[10px] font-bold px-2 py-0.5 rounded uppercase">${escapeHtml(t.type?.replace(/_/g, ' '))}</span></td>
+          <td class="py-3 px-4">${escapeHtml(dateStr)}</td>
           <td class="py-3 px-4 font-bold text-brand-rosewood">₹${Number(t.amount).toFixed(2)}</td>
           <td class="py-3 px-4">
             ${getStatusBadge(t.status, t.gatewayReference)}
-            ${t.gatewayReference ? `<div class="text-[10px] font-mono text-gray-500 mt-0.5">UTR: ${t.gatewayReference}</div>` : ''}
+            ${t.gatewayReference ? `<div class="text-[10px] font-mono text-gray-500 mt-0.5">UTR: ${escapeHtml(t.gatewayReference)}</div>` : ''}
           </td>
           <td class="py-3 px-4 text-right space-x-1">
             ${isPending ? `
-              <button onclick="window.librarianVerifyPayment('${t.transactionRef}', ${t.amount})" class="px-2 py-1 bg-emerald-700 text-white rounded text-[11px] font-bold hover:bg-emerald-800">Verify</button>
-              <button onclick="window.librarianRejectPayment('${t.transactionRef}')" class="px-2 py-1 bg-rose-700 text-white rounded text-[11px] font-bold hover:bg-rose-800">Reject</button>
+              <button onclick="window.librarianVerifyPayment('${safeRef}', ${Number(t.amount)})" class="px-2 py-1 bg-emerald-700 text-white rounded text-[11px] font-bold hover:bg-emerald-800">Verify</button>
+              <button onclick="window.librarianRejectPayment('${safeRef}')" class="px-2 py-1 bg-rose-700 text-white rounded text-[11px] font-bold hover:bg-rose-800">Reject</button>
             ` : `
-              <button onclick="previewReceipt('${t.transactionRef}')" class="text-xs font-bold text-brand-rosewood hover:underline">Receipt</button>
+              <button onclick="previewReceipt('${safeRef}')" class="text-xs font-bold text-brand-rosewood hover:underline">Receipt</button>
             `}
           </td>
         </tr>
@@ -3618,24 +3644,27 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-brand-rosewood/10">
-                ${pendingTxns.map(t => `
+                ${pendingTxns.map(t => {
+                  const safeRef = escapeHtml(t.transactionRef);
+                  return `
                   <tr class="hover:bg-brand-parchment/50">
-                    <td class="py-2.5 px-3 text-gray-500">${new Date(t.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</td>
-                    <td class="py-2.5 px-3 font-bold">${t.user?.name || 'Student'}<br><span class="text-[10px] font-mono text-gray-500">${t.user?.usn || ''}</span></td>
-                    <td class="py-2.5 px-3">${t.book?.title || t.type?.replace(/_/g, ' ') || 'Library Material'}</td>
+                    <td class="py-2.5 px-3 text-gray-500">${escapeHtml(new Date(t.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }))}</td>
+                    <td class="py-2.5 px-3 font-bold">${escapeHtml(t.user?.name || 'Student')}<br><span class="text-[10px] font-mono text-gray-500">${escapeHtml(t.user?.usn || '')}</span></td>
+                    <td class="py-2.5 px-3">${escapeHtml(t.book?.title || t.type?.replace(/_/g, ' ') || 'Library Material')}</td>
                     <td class="py-2.5 px-3 font-bold text-brand-rosewood">₹${Number(t.amount).toFixed(2)}</td>
-                    <td class="py-2.5 px-3 font-mono text-[11px] font-bold text-gray-600">${t.transactionRef}</td>
-                    <td class="py-2.5 px-3 font-mono font-bold text-amber-700 bg-amber-50/50">${t.gatewayReference || 'Awaiting UTR'}</td>
+                    <td class="py-2.5 px-3 font-mono text-[11px] font-bold text-gray-600">${safeRef}</td>
+                    <td class="py-2.5 px-3 font-mono font-bold text-amber-700 bg-amber-50/50">${escapeHtml(t.gatewayReference || 'Awaiting UTR')}</td>
                     <td class="py-2.5 px-3 text-right space-x-1.5 whitespace-nowrap">
-                      <button type="button" onclick="window.librarianVerifyPayment('${t.transactionRef}', ${t.amount})" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-bold text-[11px] shadow-sm transition-transform active:scale-95 inline-flex items-center gap-1">
+                      <button type="button" onclick="window.librarianVerifyPayment('${safeRef}', ${Number(t.amount)})" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-bold text-[11px] shadow-sm transition-transform active:scale-95 inline-flex items-center gap-1">
                         <span class="material-symbols-outlined text-xs">check</span> Verify & Settle
                       </button>
-                      <button type="button" onclick="window.librarianRejectPayment('${t.transactionRef}')" class="px-2.5 py-1 bg-rose-700 hover:bg-rose-800 text-white rounded-lg font-bold text-[11px] shadow-sm transition-transform active:scale-95 inline-flex items-center gap-1">
+                      <button type="button" onclick="window.librarianRejectPayment('${safeRef}')" class="px-2.5 py-1 bg-rose-700 hover:bg-rose-800 text-white rounded-lg font-bold text-[11px] shadow-sm transition-transform active:scale-95 inline-flex items-center gap-1">
                         <span class="material-symbols-outlined text-xs">close</span> Reject
                       </button>
                     </td>
                   </tr>
-                `).join('')}
+                `;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -3714,7 +3743,7 @@
             <div class="text-[10px] font-extrabold uppercase text-gray-500">2. Active Rentals</div>
             <div class="text-xl font-extrabold text-brand-rosewood dark:text-white">${stats.activeRentalsCount || 0}</div>
             <div class="text-[10px] text-gray-600 dark:text-gray-300 line-clamp-2">
-              ${stats.latestActiveBook ? `<b>${stats.latestActiveBook}</b><br><span class="text-gray-400">Due: ${stats.latestDueDate || 'In Loan'}</span>` : 'No active books'}
+              ${stats.latestActiveBook ? `<b>${escapeHtml(stats.latestActiveBook)}</b><br><span class="text-gray-400">Due: ${escapeHtml(stats.latestDueDate || 'In Loan')}</span>` : 'No active books'}
             </div>
           </div>
 
@@ -3735,7 +3764,7 @@
               <div>Days Overdue: <b>${stats.overdueDays || 0}d</b></div>
               <div class="mt-1">
                 ${stats.totalPenaltyAmount > 0 ? `
-                  <button type="button" onclick="window.openCampusUpiPayModal({ title: '${stats.overdueBookTitle || 'Library Overdue Book'}', amount: ${stats.totalPenaltyAmount}, type: 'fine_payment' })" class="w-full py-1 px-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold text-[10px] shadow-sm flex items-center justify-center gap-1">
+                  <button type="button" data-fine-title="${escapeHtml(stats.overdueBookTitle || 'Library Overdue Book')}" data-fine-amount="${Number(stats.totalPenaltyAmount)}" onclick="window.openCampusUpiPayModal({ title: this.dataset.fineTitle, amount: Number(this.dataset.fineAmount), type: 'fine_payment' })" class="w-full py-1 px-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold text-[10px] shadow-sm flex items-center justify-center gap-1">
                     <span class="material-symbols-outlined text-xs">payments</span> Pay Fine
                   </button>
                 ` : '<span class="text-emerald-600 font-bold">No Fines Due</span>'}

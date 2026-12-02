@@ -2239,7 +2239,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     <div id="nxlS2" class="nxs-s2" hidden>
                         <div class="nxs-grp">
                             <label for="nxlNick" class="nxa-l">What should we call you?</label>
-                            <input id="nxlNick" class="nxa-in pl" type="text" autocomplete="nickname" maxlength="30" placeholder="e.g. Nandi">
+                            <input id="nxlNick" class="nxa-in pl" type="text" autocomplete="nickname" maxlength="40" placeholder="e.g. Nandi">
                             <p class="nxa-hint">Required. Your official name and USN are never replaced.</p><p class="nxa-err" id="nxlNickE" hidden></p>
                         </div>
                         <div class="nxs-grp">
@@ -2417,6 +2417,22 @@ textarea.pf-inp{resize:vertical;min-height:96px}
     /* ============================================================
        APPLICATION STATE & DATA STORE
        ============================================================ */
+    function nxEscapeHtml(value) {
+        if (typeof window !== 'undefined' && typeof window.nxEscapeHtml === 'function' && window.nxEscapeHtml !== nxEscapeHtml) {
+            return window.nxEscapeHtml(value);
+        }
+        if (value === null || value === undefined) return '';
+        return String(value).replace(/[&<>"']/g, function (ch) {
+            return (
+                ch === '&' ? '&amp;' :
+                ch === '<' ? '&lt;' :
+                ch === '>' ? '&gt;' :
+                ch === '"' ? '&quot;' :
+                '&#39;'
+            );
+        });
+    }
+    const E_HTML = nxEscapeHtml;
     
     // Config state
     let libraryConfig = {
@@ -16524,15 +16540,15 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         ).slice(0, 5);
 
         if (matches.length === 0) {
-            dropdown.innerHTML = `<div class="p-4 text-xs font-medium text-gray-500 text-center">No catalog books match "${query}"</div>`;
+            dropdown.innerHTML = `<div class="p-4 text-xs font-medium text-gray-500 text-center">No catalog books match "${E_HTML(query)}"</div>`;
         } else {
             dropdown.innerHTML = matches.map(b => `
-                <div onclick="openBookDetail(${b.id}); document.getElementById('searchSuggestions').classList.remove('active');" class="p-3 hover:bg-brand-parchment dark:hover:bg-brand-darkCard cursor-pointer flex items-center gap-3 transition-colors">
-                    <img src="${b.cover}" class="w-10 h-14 object-cover rounded shadow-sm flex-shrink-0"/>
+                <div onclick="openBookDetail(${Number(b.id)}); document.getElementById('searchSuggestions').classList.remove('active');" class="p-3 hover:bg-brand-parchment dark:hover:bg-brand-darkCard cursor-pointer flex items-center gap-3 transition-colors">
+                    <img src="${E_HTML(b.cover)}" class="w-10 h-14 object-cover rounded shadow-sm flex-shrink-0"/>
                     <div class="flex-1 min-w-0">
-                        <h4 class="font-bold text-xs text-brand-rosewood dark:text-white truncate">${b.title}</h4>
-                        <p class="text-[11px] text-gray-500 truncate">${b.author}</p>
-                        <span class="inline-block mt-1 text-[10px] font-bold text-brand-sage">${b.type === 'library' ? `${b.availableCopies} available` : b.price}</span>
+                        <h4 class="font-bold text-xs text-brand-rosewood dark:text-white truncate">${E_HTML(b.title)}</h4>
+                        <p class="text-[11px] text-gray-500 truncate">${E_HTML(b.author)}</p>
+                        <span class="inline-block mt-1 text-[10px] font-bold text-brand-sage">${b.type === 'library' ? `${Number(b.availableCopies)} available` : E_HTML(b.price)}</span>
                     </div>
                 </div>
             `).join('');
@@ -16562,7 +16578,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         if (activeFilters.genre !== 'all') {
             chips.push(`
                 <span class="inline-flex items-center gap-1 bg-brand-rosewood text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-sm">
-                    Dept: ${activeFilters.genre.toUpperCase()}
+                    Dept: ${E_HTML(activeFilters.genre.toUpperCase())}
                     <button onclick="selectGenreFilter('all'); document.getElementById('genreSelectFilter').value='all';" class="hover:text-brand-dustyRose ml-1"><span class="material-symbols-outlined text-xs">close</span></button>
                 </span>
             `);
@@ -16653,7 +16669,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     stockBadgeHTML = `<span class="bg-brand-sage/10 text-brand-sage border border-brand-sage/20 text-[10px] font-bold px-2 py-0.5 rounded">${book.totalCopies} total / ${book.availableCopies} available</span>`;
                 }
             } else {
-                stockBadgeHTML = `<span class="bg-brand-dustyRose/10 text-brand-dustyRose border border-brand-dustyRose/20 text-[10px] font-bold px-2 py-0.5 rounded">Listed by ${book.ownerAnonId}</span>`;
+                stockBadgeHTML = `<span class="bg-brand-dustyRose/10 text-brand-dustyRose border border-brand-dustyRose/20 text-[10px] font-bold px-2 py-0.5 rounded">Listed by ${E_HTML(book.ownerAnonId)}</span>`;
             }
 
             const badgeType = book.type === 'rent'
@@ -16661,28 +16677,28 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                 : `<div class="absolute top-3 left-3 bg-brand-sage text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider shadow">FREE LIBRARY</div>`;
 
             return `
-                <div onclick="openBookDetail(${book.id})" class="book-card bg-brand-cream dark:bg-brand-darkCard rounded-2xl p-4 border border-brand-rosewood/15 dark:border-brand-darkBorder flex flex-col h-full cursor-pointer group shadow-sm">
+                <div onclick="openBookDetail(${Number(book.id)})" class="book-card bg-brand-cream dark:bg-brand-darkCard rounded-2xl p-4 border border-brand-rosewood/15 dark:border-brand-darkBorder flex flex-col h-full cursor-pointer group shadow-sm">
                     
                     <div class="relative w-full aspect-[3/4] rounded-xl mb-4 overflow-hidden bg-brand-parchment flex-shrink-0">
                         ${badgeType}
                         
-                        <button onclick="event.stopPropagation(); toggleSaveBook(${book.id})" 
+                        <button onclick="event.stopPropagation(); toggleSaveBook(${Number(book.id)})" 
                                 class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-brand-rosewood flex items-center justify-center shadow transition-transform active:scale-90"
                                 title="${isSaved ? 'Remove from Saved' : 'Save for Later'}">
                             <span class="material-symbols-outlined text-base ${isSaved ? 'text-brand-dustyRose' : ''}" style="font-variation-settings: 'FILL' ${isSaved ? 1 : 0};">bookmark</span>
                         </button>
                         
-                        <img src="${book.cover}" alt="${book.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
+                        <img src="${E_HTML(book.cover)}" alt="${E_HTML(book.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
                         
                         <div class="absolute bottom-3 right-3 bg-brand-rosewood/95 text-white text-xs font-bold px-3 py-1 rounded-lg shadow border border-white/20">
-                            ${book.price}
+                            ${E_HTML(book.price)}
                         </div>
                     </div>
 
                     <div class="flex flex-col flex-1">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-brand-dustyRose mb-1">${book.genreLabel}</span>
-                        <h3 class="font-display text-base font-bold text-brand-rosewood dark:text-white leading-tight mb-1 line-clamp-2">${book.title}</h3>
-                        <p class="text-xs text-gray-600 dark:text-gray-400 font-medium mb-3 line-clamp-1">By ${book.author}</p>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-brand-dustyRose mb-1">${E_HTML(book.genreLabel)}</span>
+                        <h3 class="font-display text-base font-bold text-brand-rosewood dark:text-white leading-tight mb-1 line-clamp-2">${E_HTML(book.title)}</h3>
+                        <p class="text-xs text-gray-600 dark:text-gray-400 font-medium mb-3 line-clamp-1">By ${E_HTML(book.author)}</p>
                         
                         <div class="mt-auto pt-3 border-t border-brand-rosewood/10 dark:border-brand-darkBorder flex items-center justify-between">
                             ${stockBadgeHTML}
@@ -16744,19 +16760,19 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         container.innerHTML = `
             <div class="flex flex-col sm:flex-row gap-6">
                 <div class="w-full sm:w-1/3 aspect-[3/4] rounded-2xl overflow-hidden bg-brand-parchment relative flex-shrink-0 shadow-md">
-                    <img src="${book.cover}" alt="${book.title}" class="w-full h-full object-cover"/>
+                    <img src="${E_HTML(book.cover)}" alt="${E_HTML(book.title)}" class="w-full h-full object-cover"/>
                 </div>
 
                 <div class="w-full sm:w-2/3 flex flex-col justify-between space-y-4">
                     <div>
                         <div class="flex justify-between items-center mb-1">
-                            <span class="text-xs font-bold uppercase tracking-widest text-brand-dustyRose">${book.genreLabel}</span>
-                            <span class="text-xs font-bold text-white bg-brand-rosewood px-3 py-1 rounded-full">${book.price}</span>
+                            <span class="text-xs font-bold uppercase tracking-widest text-brand-dustyRose">${E_HTML(book.genreLabel)}</span>
+                            <span class="text-xs font-bold text-white bg-brand-rosewood px-3 py-1 rounded-full">${E_HTML(book.price)}</span>
                         </div>
 
-                        <h2 class="font-display text-2xl sm:text-3xl font-bold text-brand-rosewood dark:text-white leading-tight mt-1">${book.title}</h2>
-                        <p class="text-xs text-gray-600 dark:text-gray-300 font-semibold mt-1">By ${book.author}</p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-3 leading-relaxed">${book.description}</p>
+                        <h2 class="font-display text-2xl sm:text-3xl font-bold text-brand-rosewood dark:text-white leading-tight mt-1">${E_HTML(book.title)}</h2>
+                        <p class="text-xs text-gray-600 dark:text-gray-300 font-semibold mt-1">By ${E_HTML(book.author)}</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-3 leading-relaxed">${E_HTML(book.description)}</p>
                     </div>
 
                     <div class="bg-brand-cream dark:bg-brand-darkCard p-4 rounded-2xl border border-brand-rosewood/15 dark:border-brand-darkBorder text-xs space-y-2 font-medium">
@@ -16768,20 +16784,20 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                         ${book.type === 'library' ? `
                             <div class="flex justify-between">
                                 <span class="text-gray-500">Stock Availability:</span>
-                                <b class="text-brand-sage">${book.totalCopies} total / ${book.availableCopies} available</b>
+                                <b class="text-brand-sage">${Number(book.totalCopies)} total / ${Number(book.availableCopies)} available</b>
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-gray-500">Library Shelf Location:</span>
-                                <b class="text-brand-rosewood dark:text-white">${book.location}</b>
+                                <b class="text-brand-rosewood dark:text-white">${E_HTML(book.location)}</b>
                             </div>
                         ` : `
                             <div class="flex justify-between">
                                 <span class="text-gray-500">${book.nexusOwned ? 'Listed by' : 'Anonymous Owner'}:</span>
-                                <b class="text-brand-dustyRose">${book.ownerAnonId}</b>
+                                <b class="text-brand-dustyRose">${E_HTML(book.ownerAnonId)}</b>
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-gray-500">Refundable Deposit:</span>
-                                <b class="text-brand-rosewood dark:text-white">${book.deposit}</b>
+                                <b class="text-brand-rosewood dark:text-white">${E_HTML(book.deposit)}</b>
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-gray-500">Pickup Station:</span>
@@ -16903,12 +16919,12 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     <div class="flex flex-col justify-between flex-1 text-xs">
                         <div>
                             <div class="flex justify-between items-start">
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${badgeClass}">${b.status}</span>
-                                <span class="font-bold text-gray-500">${isOverdue ? `${Math.abs(b.daysRemaining)} Days Late` : `${b.daysRemaining} Days Left`}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${badgeClass}">${E_HTML(b.status)}</span>
+                                <span class="font-bold text-gray-500">${isOverdue ? `${Math.abs(Number(b.daysRemaining))} Days Late` : `${Number(b.daysRemaining)} Days Left`}</span>
                             </div>
-                            <h4 class="font-display text-base font-bold text-brand-rosewood dark:text-white mt-1 leading-tight">${b.title}</h4>
-                            <p class="text-gray-500 font-medium">${b.author}</p>
-                            <p class="text-[11px] text-gray-400 mt-1">Borrowed: ${b.borrowDate} • Due: ${b.dueDate}</p>
+                            <h4 class="font-display text-base font-bold text-brand-rosewood dark:text-white mt-1 leading-tight">${E_HTML(b.title)}</h4>
+                            <p class="text-gray-500 font-medium">${E_HTML(b.author)}</p>
+                            <p class="text-[11px] text-gray-400 mt-1">Borrowed: ${E_HTML(b.borrowDate)} • Due: ${E_HTML(b.dueDate)}</p>
                         </div>
                         
                         ${b.fine > 0 ? `
@@ -16927,10 +16943,10 @@ textarea.pf-inp{resize:vertical;min-height:96px}
             alertsList.innerHTML = notificationsList.filter(n => n.title.includes('Library')).map(n => `
                 <div class="p-3.5 rounded-xl bg-brand-parchment/70 dark:bg-brand-darkSurface border border-brand-rosewood/10 text-xs space-y-1">
                     <div class="flex justify-between items-center">
-                        <span class="font-bold text-brand-rosewood dark:text-white">${n.title}</span>
-                        <span class="text-[10px] text-gray-400">${n.time}</span>
+                        <span class="font-bold text-brand-rosewood dark:text-white">${E_HTML(n.title)}</span>
+                        <span class="text-[10px] text-gray-400">${E_HTML(n.time)}</span>
                     </div>
-                    <p class="text-gray-600 dark:text-gray-300 font-medium">${n.message}</p>
+                    <p class="text-gray-600 dark:text-gray-300 font-medium">${E_HTML(n.message)}</p>
                 </div>
             `).join('');
         }
@@ -17002,21 +17018,21 @@ textarea.pf-inp{resize:vertical;min-height:96px}
 
         const rentalBooks = booksData.filter(b => b.type === 'rent');
         grid.innerHTML = rentalBooks.map(b => `
-            <div onclick="openBookDetail(${b.id})" class="book-card bg-brand-cream dark:bg-brand-darkCard rounded-2xl p-4 border border-brand-rosewood/15 dark:border-brand-darkBorder flex flex-col h-full cursor-pointer shadow-sm">
+            <div onclick="openBookDetail(${Number(b.id)})" class="book-card bg-brand-cream dark:bg-brand-darkCard rounded-2xl p-4 border border-brand-rosewood/15 dark:border-brand-darkBorder flex flex-col h-full cursor-pointer shadow-sm">
                 <div class="relative w-full aspect-[3/4] rounded-xl mb-4 overflow-hidden bg-brand-parchment">
-                    <img src="${b.cover}" class="w-full h-full object-cover"/>
+                    <img src="${E_HTML(b.cover)}" class="w-full h-full object-cover"/>
                     <div class="absolute top-3 left-3 bg-brand-dustyRose text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">
-                        ${b.ownerAnonId}
+                        ${E_HTML(b.ownerAnonId)}
                     </div>
                     <div class="absolute bottom-3 right-3 bg-brand-rosewood text-white text-xs font-bold px-3 py-1 rounded-lg">
-                        ${b.price}
+                        ${E_HTML(b.price)}
                     </div>
                 </div>
 
                 <div class="flex flex-col flex-1">
-                    <h4 class="font-display font-bold text-base text-brand-rosewood dark:text-white leading-tight mb-1">${b.title}</h4>
-                    <p class="text-xs text-gray-500 font-medium mb-3">By ${b.author}</p>
-                    <p class="text-[11px] text-gray-400 mt-auto">Refundable Deposit: ${b.deposit}</p>
+                    <h4 class="font-display font-bold text-base text-brand-rosewood dark:text-white leading-tight mb-1">${E_HTML(b.title)}</h4>
+                    <p class="text-xs text-gray-500 font-medium mb-3">By ${E_HTML(b.author)}</p>
+                    <p class="text-[11px] text-gray-400 mt-auto">Refundable Deposit: ${E_HTML(b.deposit)}</p>
                 </div>
             </div>
         `).join('');
@@ -17046,16 +17062,16 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     
                     <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4 border-b border-brand-rosewood/10 pb-4">
                         <div class="flex items-center gap-4">
-                            <img src="${req.cover}" class="w-14 h-20 object-cover rounded-xl shadow-sm"/>
+                            <img src="${E_HTML(req.cover)}" class="w-14 h-20 object-cover rounded-xl shadow-sm"/>
                             <div>
-                                <h4 class="font-display text-lg font-bold text-brand-rosewood dark:text-white">${req.title}</h4>
-                                <p class="text-xs text-gray-500 font-medium">Rental Price: ${req.price} • Deposit: ${req.deposit}</p>
-                                <p class="text-xs font-semibold text-brand-dustyRose mt-0.5">Counterparty: ${isRenter ? req.ownerAnonId : req.renterAnonId} (Anonymous)</p>
+                                <h4 class="font-display text-lg font-bold text-brand-rosewood dark:text-white">${E_HTML(req.title)}</h4>
+                                <p class="text-xs text-gray-500 font-medium">Rental Price: ${E_HTML(req.price)} • Deposit: ${E_HTML(req.deposit)}</p>
+                                <p class="text-xs font-semibold text-brand-dustyRose mt-0.5">Counterparty: ${E_HTML(isRenter ? req.ownerAnonId : req.renterAnonId)} (Anonymous)</p>
                             </div>
                         </div>
 
                         <span class="bg-brand-rosewood text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider self-start sm:self-center">
-                            Status: ${req.status}
+                            Status: ${E_HTML(req.status)}
                         </span>
                     </div>
 
@@ -17109,11 +17125,11 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         } else {
             container.innerHTML = myListings.map(b => `
                 <div class="bg-brand-cream dark:bg-brand-darkCard p-4 rounded-2xl border border-brand-rosewood/15 flex gap-4">
-                    <img src="${b.cover}" class="w-16 h-24 object-cover rounded-xl"/>
+                    <img src="${E_HTML(b.cover)}" class="w-16 h-24 object-cover rounded-xl"/>
                     <div class="flex flex-col justify-between flex-1 text-xs">
                         <div>
-                            <h4 class="font-bold text-brand-rosewood dark:text-white">${b.title}</h4>
-                            <p class="text-gray-500">${b.price}</p>
+                            <h4 class="font-bold text-brand-rosewood dark:text-white">${E_HTML(b.title)}</h4>
+                            <p class="text-gray-500">${E_HTML(b.price)}</p>
                         </div>
                         <span class="text-[10px] font-bold text-brand-sage">Active Listing</span>
                     </div>
@@ -17437,16 +17453,16 @@ textarea.pf-inp{resize:vertical;min-height:96px}
             <div class="bg-brand-cream dark:bg-brand-darkCard p-5 rounded-2xl border border-brand-rosewood/15 space-y-3 text-xs">
                 <div class="flex justify-between items-start">
                     <div>
-                        <h4 class="font-bold text-base text-brand-rosewood dark:text-white">${s.name}</h4>
-                        <span class="text-gray-500">Roll: ${s.rollNo} • ${s.dept}</span>
+                        <h4 class="font-bold text-base text-brand-rosewood dark:text-white">${E_HTML(s.name)}</h4>
+                        <span class="text-gray-500">Roll: ${E_HTML(s.rollNo)} • ${E_HTML(s.dept)}</span>
                     </div>
                     
                 </div>
 
                 <div class="bg-brand-parchment dark:bg-brand-darkSurface p-3 rounded-xl space-y-1">
-                    <div class="flex justify-between"><span>Borrowed Books:</span> <b>${s.borrowedCount}</b></div>
-                    <div class="flex justify-between"><span>Fine Balance:</span> <b class="text-brand-burgundy">₹${s.fineBalance}</b></div>
-                    <div class="flex justify-between"><span>Phone:</span> <b>${s.phone}</b></div>
+                    <div class="flex justify-between"><span>Borrowed Books:</span> <b>${Number(s.borrowedCount || 0)}</b></div>
+                    <div class="flex justify-between"><span>Fine Balance:</span> <b class="text-brand-burgundy">₹${Number(s.fineBalance || 0)}</b></div>
+                    <div class="flex justify-between"><span>Phone:</span> <b>${E_HTML(s.phone)}</b></div>
                 </div>
             </div>
         `).join('');
@@ -17529,16 +17545,16 @@ textarea.pf-inp{resize:vertical;min-height:96px}
             <div class="bg-brand-cream dark:bg-brand-darkCard p-6 rounded-3xl border border-brand-rosewood/15 space-y-4 shadow-sm">
                 <div class="flex justify-between items-start">
                     <div>
-                        <span class="text-[10px] font-bold uppercase text-brand-dustyRose">${r.status}</span>
-                        <h4 class="font-display text-lg font-bold text-brand-rosewood dark:text-white">${r.title}</h4>
+                        <span class="text-[10px] font-bold uppercase text-brand-dustyRose">${E_HTML(r.status)}</span>
+                        <h4 class="font-display text-lg font-bold text-brand-rosewood dark:text-white">${E_HTML(r.title)}</h4>
                     </div>
-                    <span class="bg-brand-rosewood text-white text-[10px] font-bold px-2.5 py-1 rounded-full">${r.price}</span>
+                    <span class="bg-brand-rosewood text-white text-[10px] font-bold px-2.5 py-1 rounded-full">${E_HTML(r.price)}</span>
                 </div>
 
                 <!-- ADMIN REAL IDENTITIES DISPLAY (RULE 16) -->
                 <div class="bg-brand-parchment dark:bg-brand-darkSurface p-3 rounded-xl text-xs space-y-1">
-                    <div class="flex justify-between"><span>Renter Real Name:</span> <b>${r.renterRealName} (${r.renterRoll})</b></div>
-                    <div class="flex justify-between"><span>Owner Real Name:</span> <b>${r.ownerRealName} (${r.ownerRoll})</b></div>
+                    <div class="flex justify-between"><span>Renter Real Name:</span> <b>${E_HTML(r.renterRealName)} (${E_HTML(r.renterRoll)})</b></div>
+                    <div class="flex justify-between"><span>Owner Real Name:</span> <b>${E_HTML(r.ownerRealName)} (${E_HTML(r.ownerRoll)})</b></div>
                 </div>
 
                 <!-- DUAL OTP INPUT FORM (RULE 13 & 14) -->
@@ -17546,15 +17562,15 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-gray-500">Verify Renter OTP *</label>
-                            <input id="inputRenterOtp_${r.id}" type="text" placeholder="${r.renterOtp}" class="w-full bg-white dark:bg-brand-darkCard border border-brand-rosewood/20 rounded-xl p-2.5 text-xs font-mono font-bold text-center text-brand-rosewood uppercase"/>
+                            <input id="inputRenterOtp_${E_HTML(r.id)}" type="text" placeholder="${E_HTML(r.renterOtp)}" class="w-full bg-white dark:bg-brand-darkCard border border-brand-rosewood/20 rounded-xl p-2.5 text-xs font-mono font-bold text-center text-brand-rosewood uppercase"/>
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-gray-500">Verify Owner OTP *</label>
-                            <input id="inputOwnerOtp_${r.id}" type="text" placeholder="${r.ownerOtp}" class="w-full bg-white dark:bg-brand-darkCard border border-brand-rosewood/20 rounded-xl p-2.5 text-xs font-mono font-bold text-center text-brand-rosewood uppercase"/>
+                            <input id="inputOwnerOtp_${E_HTML(r.id)}" type="text" placeholder="${E_HTML(r.ownerOtp)}" class="w-full bg-white dark:bg-brand-darkCard border border-brand-rosewood/20 rounded-xl p-2.5 text-xs font-mono font-bold text-center text-brand-rosewood uppercase"/>
                         </div>
                     </div>
 
-                    <button onclick="handleAdminConfirmExchange('${r.id}')" class="w-full bg-brand-rosewood hover:bg-brand-rosewoodHover text-white text-xs font-bold py-3 rounded-full shadow">
+                    <button onclick="handleAdminConfirmExchange('${E_HTML(r.id)}')" class="w-full bg-brand-rosewood hover:bg-brand-rosewoodHover text-white text-xs font-bold py-3 rounded-full shadow">
                         Admin Verify Dual OTPs & Confirm Exchange
                     </button>
                 </div>
@@ -17589,12 +17605,12 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         }
         tbody.innerHTML = rows.map(s => `
             <tr class="hover:bg-brand-parchment/50">
-                <td class="py-3 px-4 font-bold text-brand-dustyRose">${s.anonId || 'Student'}</td>
-                <td class="py-3 px-4 font-bold text-brand-rosewood dark:text-white">${s.name || ''}</td>
-                <td class="py-3 px-4 font-mono">${s.rollNo || ''}</td>
-                <td class="py-3 px-4">${s.dept || ''}</td>
-                <td class="py-3 px-4">${s.phone || ''}</td>
-                <td class="py-3 px-4">${s.email || ''}</td>
+                <td class="py-3 px-4 font-bold text-brand-dustyRose">${E_HTML(s.anonId || 'Student')}</td>
+                <td class="py-3 px-4 font-bold text-brand-rosewood dark:text-white">${E_HTML(s.name || '')}</td>
+                <td class="py-3 px-4 font-mono">${E_HTML(s.rollNo || '')}</td>
+                <td class="py-3 px-4">${E_HTML(s.dept || '')}</td>
+                <td class="py-3 px-4">${E_HTML(s.phone || '')}</td>
+                <td class="py-3 px-4">${E_HTML(s.email || '')}</td>
             </tr>`).join('');
     }
 
@@ -17604,14 +17620,14 @@ textarea.pf-inp{resize:vertical;min-height:96px}
 
         tbody.innerHTML = transactionsList.map(t => `
             <tr class="hover:bg-brand-parchment/50">
-                <td class="py-3 px-4 font-mono font-bold">${t.id}</td>
-                <td class="py-3 px-4 font-bold">${t.title}</td>
-                <td class="py-3 px-4"><span class="bg-brand-rosewood/10 text-brand-rosewood text-[10px] font-bold px-2 py-0.5 rounded">${t.type}</span></td>
-                <td class="py-3 px-4">${t.date}</td>
-                <td class="py-3 px-4 font-bold">${t.amount}</td>
-                <td class="py-3 px-4"><span class="bg-brand-sage/10 text-brand-sage text-[10px] font-bold px-2 py-0.5 rounded">${t.status}</span></td>
+                <td class="py-3 px-4 font-mono font-bold">${E_HTML(t.id)}</td>
+                <td class="py-3 px-4 font-bold">${E_HTML(t.title)}</td>
+                <td class="py-3 px-4"><span class="bg-brand-rosewood/10 text-brand-rosewood text-[10px] font-bold px-2 py-0.5 rounded">${E_HTML(t.type)}</span></td>
+                <td class="py-3 px-4">${E_HTML(t.date)}</td>
+                <td class="py-3 px-4 font-bold">${E_HTML(t.amount)}</td>
+                <td class="py-3 px-4"><span class="bg-brand-sage/10 text-brand-sage text-[10px] font-bold px-2 py-0.5 rounded">${E_HTML(t.status)}</span></td>
                 <td class="py-3 px-4 text-right">
-                    <button onclick="previewReceipt('${t.id}')" class="text-xs font-bold text-brand-rosewood hover:underline">View Receipt</button>
+                    <button onclick="previewReceipt('${E_HTML(t.id)}')" class="text-xs font-bold text-brand-rosewood hover:underline">View Receipt</button>
                 </td>
             </tr>
         `).join('');
@@ -17675,10 +17691,10 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         container.innerHTML = notificationsList.map(n => `
             <div class="p-3 rounded-2xl bg-brand-parchment/60 dark:bg-brand-darkCard border border-brand-rosewood/10 text-xs space-y-1">
                 <div class="flex justify-between items-center">
-                    <span class="font-bold text-brand-rosewood dark:text-white">${n.title}</span>
-                    <span class="text-[10px] text-gray-400">${n.time}</span>
+                    <span class="font-bold text-brand-rosewood dark:text-white">${E_HTML(n.title)}</span>
+                    <span class="text-[10px] text-gray-400">${E_HTML(n.time)}</span>
                 </div>
-                <p class="text-gray-600 dark:text-gray-300 font-medium">${n.message}</p>
+                <p class="text-gray-600 dark:text-gray-300 font-medium">${E_HTML(n.message)}</p>
             </div>
         `).join('');
     }
@@ -17702,7 +17718,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         const bgStyle = type === 'success' ? 'bg-brand-sage text-white' : type === 'warning' ? 'bg-brand-burgundy text-white' : 'bg-brand-rosewood text-white';
         
         toast.className = `${bgStyle} px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 pointer-events-auto border border-white/20 transform transition-all duration-300`;
-        toast.innerHTML = `<span class="material-symbols-outlined text-base">${type === 'success' ? 'check_circle' : 'info'}</span><span>${msg}</span>`;
+        toast.innerHTML = `<span class="material-symbols-outlined text-base">${type === 'success' ? 'check_circle' : 'info'}</span><span>${E_HTML(msg)}</span>`;
 
         container.appendChild(toast);
 
@@ -17728,10 +17744,10 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         const list = booksData.filter(b => b.type === 'library' && (!q || (b.title + b.author + b.genreLabel).toLowerCase().includes(q)));
         tbody.innerHTML = list.map(b => `
             <tr class="hover:bg-brand-parchment/50 dark:hover:bg-brand-darkSurface transition-colors">
-                <td class="py-3 px-4"><b class="text-brand-rosewood dark:text-white block">${b.title}</b><span class="text-gray-500">${b.author}</span></td>
-                <td class="py-3 px-4 font-bold text-brand-dustyRose">${b.genreLabel}</td>
-                <td class="py-3 px-4 font-bold">${b.totalCopies} Copies</td>
-                <td class="py-3 px-4 font-bold text-brand-sage">${b.availableCopies} Available</td>
+                <td class="py-3 px-4"><b class="text-brand-rosewood dark:text-white block">${E_HTML(b.title)}</b><span class="text-gray-500">${E_HTML(b.author)}</span></td>
+                <td class="py-3 px-4 font-bold text-brand-dustyRose">${E_HTML(b.genreLabel)}</td>
+                <td class="py-3 px-4 font-bold">${Number(b.totalCopies)} Copies</td>
+                <td class="py-3 px-4 font-bold text-brand-sage">${Number(b.availableCopies)} Available</td>
                 <td class="py-3 px-4">${b.availableCopies <= 0 ? '<span class="bg-red-500/10 text-red-600 text-[10px] font-bold px-2 py-0.5 rounded">Out of Stock</span>' : b.availableCopies === 1 ? '<span class="bg-amber-500/10 text-amber-600 text-[10px] font-bold px-2 py-0.5 rounded">Low Stock</span>' : '<span class="bg-brand-sage/10 text-brand-sage text-[10px] font-bold px-2 py-0.5 rounded">In Stock</span>'}</td>
                 <td class="py-3 px-4 text-right whitespace-nowrap">
                     <input id="stockQty_${b.id}" type="number" min="1" placeholder="Qty" class="w-16 bg-white dark:bg-brand-darkCard border border-brand-rosewood/20 rounded-lg p-1.5 text-xs text-center outline-none">
@@ -20176,7 +20192,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         };
         const hasP = !!N.phone, contactUI = () => `<div id="pf_contactMethods" tabindex="-1"><div class="pf-gp" role="group" aria-label="Preferred contact">${Object.entries(PF_CONTACT).map(([k, l]) => { const off = k === 'phone' && !hasP; return `<button type="button" aria-pressed="${profDraft.contactMethods.includes(k)}" ${off ? 'disabled title="No phone number on file"' : ''} onclick="profContact('${k}')">${l}</button>`; }).join('')}</div>${err('contactMethods')}</div>`;
         const editor = editing ? `<section class="pf-card pf-rise" id="pfsec-editor"><div class="pf-ch"><div><h3><span class="material-symbols-outlined">edit_note</span>Edit Profile</h3><p class="pf-sub">${ST ? 'Upload your photo under your picture above. Your role and official details are set by the college and stay locked.' : 'Upload your photo under your picture above. Official details stay locked and come from college records.'}</p></div></div>
-          <div class="pf-grp"><div class="pf-gh"><h4>What should we call you?</h4></div>${inT('nickname', 'Your name on Book NEXUS', { max: 30, ph: 'e.g. Nandi' })}<p class="pf-sub" style="margin:0">Optional. Your official name and USN are never replaced.</p></div>
+          <div class="pf-grp"><div class="pf-gh"><h4>What should we call you?</h4></div>${inT('nickname', 'Your name on Book NEXUS', { max: 40, ph: 'e.g. Nandi' })}<p class="pf-sub" style="margin:0">Optional. Your official name and USN are never replaced.</p></div>
           <div class="pf-grp"><div class="pf-gh"><h4>About me</h4><span class="pf-sub" style="margin:0">Shown in your profile header</span></div><div class="pf-fe"><textarea id="pf_bio" class="pf-inp ${profErrors.bio ? 'bad' : ''}" rows="4" maxlength="300" aria-label="About me" placeholder="Tell fellow readers a little about you: what you read, what you’re curious about." oninput="profSet('bio',this.value)">${E(profDraft.bio)}</textarea><div style="display:flex;justify-content:space-between;gap:8px">${err('bio')}<span id="bioCount" class="pf-sub">${profDraft.bio.length}/300</span></div></div></div>
           <div class="pf-grp"><div class="pf-gh"><h4>How can we reach you?</h4><span class="pf-sub" style="margin:0">Choose one or more</span></div>${contactUI()}</div>
           ${ST ? '' : `<div class="pf-grp"><div class="pf-gh"><h4>Books you like</h4></div>${quizUI()}</div>`}${saveBar()}</section>` : '';

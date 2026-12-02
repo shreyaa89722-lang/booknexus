@@ -13,6 +13,7 @@ const {
     normalizeNameForComparison,
     compareNames,
     sanitizeDisplayName,
+    validateSafeProfileField,
     normalizeUsn,
     normalizeDob,
     compareDobs,
@@ -590,13 +591,26 @@ const registerStep2 = asyncHandler(async (req, res) => {
         throw new Error("Not authorized, onboarding token required");
     }
 
-    // 1. Preferred name
-    const safeNick = preferredName ? sanitizeDisplayName(preferredName) : (user.name ? user.name.split(" ")[0] : "Reader");
-    user.preferredName = safeNick;
+    // 1. Preferred name (max 40, no HTML brackets)
+    if (preferredName !== undefined && String(preferredName).trim() !== "") {
+        const nickCheck = validateSafeProfileField(preferredName, "Preferred name", { min: 1, max: 40, required: true });
+        if (!nickCheck.valid) {
+            res.status(400);
+            throw new Error(nickCheck.message);
+        }
+        user.preferredName = nickCheck.value;
+    } else {
+        user.preferredName = user.name ? user.name.split(" ")[0].slice(0, 40) : "Reader";
+    }
 
-    // 2. Tell us about yourself (Bio)
+    // 2. Tell us about yourself (Bio, max 300, no HTML brackets)
     if (bio !== undefined) {
-        user.bio = String(bio).trim().slice(0, 300);
+        const bioCheck = validateSafeProfileField(bio, "Bio", { min: 0, max: 300, required: false });
+        if (!bioCheck.valid) {
+            res.status(400);
+            throw new Error(bioCheck.message);
+        }
+        user.bio = bioCheck.value;
     }
 
     // 3. Reading-interest quiz

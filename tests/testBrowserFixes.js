@@ -23,12 +23,16 @@ const { MongoMemoryServer } = require("mongodb-memory-server");
 const { createStaticOptions } = require("../backend/config/staticOptions");
 const { notFound, errorHandler } = require("../backend/middleware/errorMiddleware");
 const generateToken = require("../backend/utils/generateToken");
+const { generateOnboardingToken } = generateToken;
+const { signGoogleOnboardingToken } = require("../backend/utils/onboardingToken");
 const User = require("../backend/models/user");
+const CollegeStudent = require("../backend/models/collegeStudent");
 const Book = require("../backend/models/book");
 const Rental = require("../backend/models/rental");
 const Transaction = require("../backend/models/transaction");
 const Notification = require("../backend/models/notification");
 const emailService = require("../backend/services/emailService");
+const authRoutes = require("../backend/routes/authroutes");
 const notificationRoutes = require("../backend/routes/notificationRoutes");
 const rentalRoutes = require("../backend/routes/rentalroutes");
 const paymentRoutes = require("../backend/routes/paymentRoutes");
@@ -262,6 +266,7 @@ async function main() {
   await mongoose.connect(mongo.getUri());
   const apiApp = express();
   apiApp.use(express.json());
+  apiApp.use("/api/auth", authRoutes);
   apiApp.use("/api/notifications", notificationRoutes);
   apiApp.use("/api/rentals", rentalRoutes);
   apiApp.use("/api/payments", paymentRoutes);
@@ -272,7 +277,8 @@ async function main() {
     const s = http.createServer(apiApp).listen(0, "127.0.0.1", () => resolve(s));
   });
 
-  const apiReq = (port, method, urlPath, token) => new Promise((resolve, reject) => {
+  const apiReq = (port, method, urlPath, token, body) => new Promise((resolve, reject) => {
+    const payload = body !== undefined ? JSON.stringify(body) : null;
     const req = http.request({
       host: "127.0.0.1",
       port,
@@ -280,6 +286,7 @@ async function main() {
       path: urlPath,
       headers: {
         Connection: "close",
+        ...(payload !== null ? { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(payload) } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     }, (res) => {
@@ -292,6 +299,7 @@ async function main() {
       });
     });
     req.on("error", reject);
+    if (payload !== null) req.write(payload);
     req.end();
   });
 
@@ -403,6 +411,73 @@ async function main() {
         overviewAsA.status === 403,
       "GET /api/analytics/user-dashboard ignores spoofed query params and /overview rejects non-admin (403)"
     );
+
+    // --- B2: Server-side XSS bracket rejection (< >) & length limits on onboarding ---
+    const incompleteUser = await User.create({
+      name: "Quiz Pending",
+      email: "quizpending@college.edu",
+      usn: "CS2026-109",
+      role: "student",
+      password: "Password@123",
+      registrationCompleted: false,
+      quizCompleted: false,
+    });
+    const obToken = generateOnboardingToken(incompleteUser);
+    const validQuiz = { 0: ["a"], 1: ["b"], 2: ["c"], 3: ["a"], 4: ["b"], 5: ["c"] };
+
+    const xssNickRes = await apiReq(port, "POST", "/api/auth/register-step2", obToken, {
+      preferredName: '<img src=x onerror="window.__xss=1">',
+      bio: "Safe bio here",
+      quizAnswers: validQuiz,
+    });
+    const xssBioRes = await apiReq(port, "POST", "/api/auth/register-step2", obToken, {
+      preferredName: "SafeNick",
+      bio: '<script>window.__xss=2</script>',
+      quizAnswers: validQuiz,
+    });
+    const longNickRes = await apiReq(port, "POST", "/api/auth/register-step2", obToken, {
+      preferredName: "N".repeat(41),
+      bio: "Safe bio",
+      quizAnswers: validQuiz,
+    });
+    const longBioRes = await apiReq(port, "POST", "/api/auth/register-step2", obToken, {
+      preferredName: "SafeNick",
+      bio: "B".repeat(301),
+      quizAnswers: validQuiz,
+    });
+    assert(
+      xssNickRes.status === 400 && xssBioRes.status === 400 && longNickRes.status === 400 && longBioRes.status === 400,
+      "B2: POST /api/auth/register-step2 returns 400 for '<' '>' or over-length preferredName (>40) / bio (>300)"
+    );
+
+    await CollegeStudent.create({
+      name: "G Student",
+      email: "g@college.edu",
+      usn: "CS2026-110",
+      dob: "2004-05-05",
+      active: true,
+    });
+    const gToken = signGoogleOnboardingToken({ email: "g@college.edu", name: "G Student", googleId: "gid-b2-1" });
+    const gXssRes = await apiReq(port, "POST", "/api/auth/complete-onboarding", gToken, {
+      name: "G Student",
+      usn: "CS2026-110",
+      dob: "2004-05-05",
+      preferredName: "<b>Bad</b>",
+      bio: "Clean bio text",
+      quizAnswers: validQuiz,
+    });
+    const gXssBioRes = await apiReq(port, "POST", "/api/auth/complete-onboarding", gToken, {
+      name: "G Student",
+      usn: "CS2026-110",
+      dob: "2004-05-05",
+      preferredName: "GoodNick",
+      bio: "<svg onload=alert(1)>",
+      quizAnswers: validQuiz,
+    });
+    assert(
+      gXssRes.status === 400 && gXssBioRes.status === 400,
+      "B2: POST /api/auth/complete-onboarding returns 400 when preferredName or bio contains '<' or '>'"
+    );
   } finally {
     emailService.recentNotifications.length = 0;
     await new Promise((resolve) => apiSrv.close(resolve));
@@ -460,6 +535,23 @@ async function main() {
       b1Els.nxlBio.value === "CS reader" &&
       b1Win.__googleQuizAnswers?.[0]?.[0] === "b",
     "B1: runtime reload resumes quiz from /onboarding/status and restores nick, bio, and quiz answers"
+  );
+
+  // --- B2 Frontend HTML Escaping ---
+  const arSrc = fs.readFileSync(path.resolve(__dirname, "../frontend/js/authRequests.js"), "utf8");
+  const arCtx = {};
+  arCtx.window = arCtx;
+  arCtx.globalThis = arCtx;
+  vm.runInContext(arSrc, vm.createContext(arCtx));
+  const escaped = arCtx.AuthRequests.escapeHtml('<img src=x onerror="window.__xss=1">');
+  assert(
+    escaped === "&lt;img src=x onerror=&quot;window.__xss=1&quot;&gt;" &&
+      arCtx.nxEscapeHtml("<script>") === "&lt;script&gt;" &&
+      !escaped.includes("<") &&
+      !escaped.includes(">") &&
+      bridgeSrc.includes("sanitizeEmailHtml(notif.html)") &&
+      indexHtml.includes("E_HTML(msg)"),
+    "B2: AuthRequests.escapeHtml / window.nxEscapeHtml escapes HTML meta-characters and frontend sinks apply escaping/sanitization"
   );
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);

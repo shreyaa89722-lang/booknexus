@@ -11,6 +11,7 @@ const {
 const {
     compareNames,
     sanitizeDisplayName,
+    validateSafeProfileField,
     normalizeUsn,
     normalizeDob,
     compareDobs,
@@ -213,25 +214,27 @@ const completeStudentOnboarding = asyncHandler(async (req, res) => {
     }
 
     // --- Step 2 fields ---
-    const preferredName = String(body.preferredName || "").trim().replace(/\s+/g, " ");
-    const bio = String(body.bio || "").trim();
-
-    if (preferredName.length < 2 || preferredName.length > 30) {
+    const nickCheck = validateSafeProfileField(body.preferredName, "Preferred name", { min: 2, max: 40, required: true });
+    if (!nickCheck.valid) {
         return res.status(400).json({
             success: false,
             step: 2,
             field: "preferredName",
-            message: "Please tell us what we should call you (2 to 30 characters).",
+            message: nickCheck.message,
         });
     }
-    if (bio.length < 3 || bio.length > 300) {
+    const preferredName = nickCheck.value;
+
+    const bioCheck = validateSafeProfileField(body.bio, "Bio", { min: 3, max: 300, required: true });
+    if (!bioCheck.valid) {
         return res.status(400).json({
             success: false,
             step: 2,
             field: "bio",
-            message: "Please write a short introduction about yourself (up to 300 characters).",
+            message: bioCheck.message,
         });
     }
+    const bio = bioCheck.value;
 
     const quizEval = evaluateQuizSubmission(body.quizAnswers);
     if (!quizEval.valid) {

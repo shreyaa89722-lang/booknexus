@@ -16,6 +16,7 @@
   } else {
     // Browser global
     root.AuthRequests = factory();
+    root.nxEscapeHtml = root.AuthRequests.escapeHtml;
   }
 })(typeof window !== "undefined" ? window : typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
@@ -157,8 +158,22 @@
     return params["set-password"] || null;
   }
 
+  function escapeHtml(value) {
+    if (value === null || value === undefined) return "";
+    return String(value).replace(/[&<>"']/g, function (ch) {
+      return (
+        ch === "&" ? "&amp;" :
+        ch === "<" ? "&lt;" :
+        ch === ">" ? "&gt;" :
+        ch === '"' ? "&quot;" :
+        "&#39;"
+      );
+    });
+  }
+
   var AuthRequests = {
     ENDPOINTS: ENDPOINTS,
+    escapeHtml: escapeHtml,
     buildStudentLoginPayload: buildStudentLoginPayload,
     buildRegisterStartPayload: buildRegisterStartPayload,
     buildRegisterVerifyPayload: buildRegisterVerifyPayload,
