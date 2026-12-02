@@ -643,6 +643,56 @@ async function main() {
     "B6: warnIfMissingClientUrlInProd warns when CLIENT_URL is empty in production and README documents exact-origin CORS"
   );
 
+  // --- B7: Logout toast + suspended user open-tab 401 recovery ---
+  let b7Toasts = [];
+  let b7OpenedModal = "";
+  const b7El = { value: "", textContent: "", hidden: true, style: {}, dataset: {}, classList: { add: noop2, remove: noop2, contains: () => false, toggle: noop2 }, setAttribute: noop2, getAttribute: () => null, removeAttribute: noop2, addEventListener: noop2, querySelector: () => null, querySelectorAll: () => [], closest: () => null, appendChild: noop2, insertBefore: noop2, insertAdjacentHTML: noop2 };
+  const b7Win = {
+    document: {
+      readyState: "complete", body: { ...b7El }, head: { ...b7El }, documentElement: { ...b7El },
+      getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+      createElement: () => ({ ...b7El }), addEventListener: noop2,
+    },
+    location: { protocol: "http:", hostname: "localhost", port: "5055", origin: "http://localhost:5055", pathname: "/", search: "", hash: "" },
+    localStorage: {
+      _s: { booknexus_token: "live-session-jwt", currentUser: JSON.stringify({ name: "Active User", email: "active@college.edu" }) },
+      getItem(k) { return this._s[k] || null; }, setItem(k, v) { this._s[k] = String(v); }, removeItem(k) { delete this._s[k]; }, clear() { this._s = {}; }
+    },
+    sessionStorage: { _s: {}, getItem(k) { return this._s[k] || null; }, setItem(k, v) { this._s[k] = String(v); }, removeItem(k) { delete this._s[k]; }, clear() { this._s = {}; } },
+    navigator: {}, history: { replaceState: noop2 },
+    currentUser: { name: "Active User", email: "active@college.edu" },
+    showToast: (m) => { b7Toasts.push(String(m)); },
+    openModal: (id) => { b7OpenedModal = id; },
+    clearDashboardUi: noop2,
+    fetch: async (url) => {
+      if (String(url).includes("/api/rentals")) {
+        return {
+          ok: false,
+          status: 401,
+          clone() { return this; },
+          json: async () => ({ success: false, message: "This account is unavailable or suspended." })
+        };
+      }
+      return { ok: true, status: 200, clone() { return this; }, json: async () => ({ success: true, data: [] }) };
+    },
+    setTimeout: () => 0, clearTimeout: noop2, setInterval: () => 0, clearInterval: noop2, addEventListener: noop2,
+    console: { log: noop2, warn: noop2, error: noop2 },
+  };
+  b7Win.window = b7Win;
+  vm.runInContext(bridgeSrc, vm.createContext(b7Win));
+  b7Win.nxSignOut(true);
+  const hadLogoutToast = b7Toasts.includes("Signed out on all your devices.");
+  b7Toasts = [];
+  b7Win.localStorage.setItem("booknexus_token", "live-session-jwt-2");
+  await b7Win.fetch("/api/rentals");
+  assert(
+    hadLogoutToast &&
+      !b7Win.localStorage.getItem("booknexus_token") &&
+      b7OpenedModal === "authModal" &&
+      b7Toasts.some((m) => /suspended/i.test(m)),
+    "B7: nxSignOut shows 'Signed out on all your devices.' and open-tab 401 clears session + returns to authModal"
+  );
+
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   process.exit(failed > 0 ? 1 : 0);
 }

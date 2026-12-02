@@ -90,6 +90,61 @@
       .replace(/javascript\s*:/gi, "");
   }
 
+  function resetClientToGuestState() {
+    authToken = null;
+    clearOnboardingState();
+    localStorage.removeItem('booknexus_token');
+    localStorage.removeItem('bookhive_token');
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('booknexus_user');
+    localStorage.removeItem('bookhive_user');
+    try { sessionStorage.clear(); } catch (e) { }
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      try { window.google.accounts.id.disableAutoSelect(); } catch (e) { }
+    }
+    if (document && document.body && document.body.classList) {
+      document.body.classList.add('nx-guest');
+    }
+    currentUser = {
+      name: "Guest Student",
+      rollNo: "",
+      email: "",
+      dept: "",
+      year: "",
+      phone: "",
+      anonId: "Guest"
+    };
+    window.currentUser = currentUser;
+    window.bnSessionUser = null;
+    window.currentRole = 'student';
+
+    const aLbl = document.getElementById('userAuthLabel');
+    if (aLbl) aLbl.textContent = 'Sign In';
+    const aBtn = document.getElementById('userAuthBtn');
+    if (aBtn) aBtn.setAttribute('onclick', "openModal('authModal')");
+    const pBtn = document.getElementById('profileBtn');
+    if (pBtn) {
+      const span = pBtn.querySelector('span:not(.material-symbols-outlined)');
+      if (span) span.textContent = 'Profile';
+    }
+
+    liveRentals = [];
+    liveTransactions = [];
+    window.transactionsList = [];
+    if (typeof clearDashboardUi === 'function') {
+      try { clearDashboardUi(); } catch (e) { }
+    }
+    if (typeof setUserRole === 'function') {
+      try { setUserRole('student'); } catch (e) { }
+    }
+    if (typeof switchNav === 'function') {
+      try { switchNav('home'); } catch (e) { }
+    }
+    if (typeof renderNavLinks === 'function') {
+      try { renderNavLinks(); } catch (e) { }
+    }
+  }
+
   // Roster and student identity come strictly from the backend API.
   const REAL_STUDENTS = [];
   const COLLEGE_RECORDS = {};
@@ -1201,47 +1256,10 @@
       }
 
       // 4. Clear session and return to guest homepage
-      authToken = null;
-      clearOnboardingState();
-      localStorage.removeItem('booknexus_token');
-      localStorage.removeItem('bookhive_token');
-      localStorage.removeItem('currentUser');
-      localStorage.removeItem('booknexus_user');
-      localStorage.removeItem('bookhive_user');
-      sessionStorage.clear();
-      if (window.google && window.google.accounts && window.google.accounts.id) {
-        try { window.google.accounts.id.disableAutoSelect(); } catch (e) { }
+      resetClientToGuestState();
+      if (typeof showToast === 'function') {
+        showToast('Signed out on all your devices.', 'info');
       }
-      document.body.classList.add('nx-guest');
-      currentUser = {
-        name: "Guest Student",
-        rollNo: "",
-        email: "",
-        dept: "",
-        year: "",
-        phone: "",
-        anonId: "Guest"
-      };
-      window.currentUser = currentUser;
-
-      const aLbl = document.getElementById('userAuthLabel');
-      if (aLbl) aLbl.textContent = 'Sign In';
-      const aBtn = document.getElementById('userAuthBtn');
-      if (aBtn) aBtn.setAttribute('onclick', "openModal('authModal')");
-      const pBtn = document.getElementById('profileBtn');
-      if (pBtn) {
-        const span = pBtn.querySelector('span:not(.material-symbols-outlined)');
-        if (span) span.textContent = 'Profile';
-      }
-
-      liveRentals = [];
-      liveTransactions = [];
-      window.transactionsList = [];
-      clearDashboardUi();
-
-      if (typeof setUserRole === 'function') setUserRole('student');
-      if (typeof switchNav === 'function') switchNav('home');
-      if (typeof renderNavLinks === 'function') renderNavLinks();
     }
 
     window.nxSignOut = function (direct) {
@@ -4228,7 +4246,43 @@
     }
   }
 
+  let recovery401InProgress = false;
+
+  function installGlobalAuth401Handler() {
+    if (typeof window.fetch !== 'function' || window.__bnFetch401Hooked) return;
+    window.__bnFetch401Hooked = true;
+    const origFetch = window.fetch.bind(window);
+    window.fetch = async function (input, init) {
+      const res = await origFetch(input, init);
+      try {
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        const isApiCall = url.startsWith(API_BASE) || url.includes('/api/');
+        const skipPaths = ['/auth/student/login', '/auth/librarian/login', '/auth/admin/login', '/auth/login', '/auth/student/google', '/auth/onboarding/status', '/auth/register-step2', '/auth/complete-onboarding', '/auth/logout'];
+        const shouldSkip = skipPaths.some(p => url.includes(p));
+        const hasSessionToken = Boolean(getAuthToken());
+        if (res && res.status === 401 && isApiCall && !shouldSkip && hasSessionToken && !recovery401InProgress) {
+          recovery401InProgress = true;
+          let errMsg = '';
+          try {
+            const payload = typeof res.clone === 'function' ? await res.clone().json() : null;
+            errMsg = (payload && payload.message) || '';
+          } catch (e) { }
+          resetClientToGuestState();
+          const toastMsg = /suspend|unavailable/i.test(errMsg)
+            ? 'This account is suspended or unavailable. Signed out.'
+            : 'Your session expired or was signed out. Please sign in again.';
+          if (typeof showToast === 'function') showToast(toastMsg, 'warning');
+          if (typeof openModal === 'function') openModal('authModal');
+          if (typeof window.nxaView === 'function') window.nxaView('ch');
+          setTimeout(() => { recovery401InProgress = false; }, 1000);
+        }
+      } catch (e) { }
+      return res;
+    };
+  }
+
   function runBridgeBoot() {
+    installGlobalAuth401Handler();
     setupRealData();
     hookAuth();
     hookRentalBlockchain();
