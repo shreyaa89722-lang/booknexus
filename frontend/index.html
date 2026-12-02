@@ -1661,13 +1661,12 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     <div>
                         <label class="block text-xs font-bold text-brand-rosewood dark:text-gray-200 uppercase mb-1">Select Borrowed Book to Return *</label>
                         <select id="returnSelectBorrowedBook" class="w-full bg-white dark:bg-brand-darkSurface border border-brand-rosewood/20 dark:border-brand-darkBorder rounded-xl p-3 text-xs font-bold text-brand-rosewood dark:text-white focus:ring-0">
-                            <option value="1">Algorithms to Live By — H M Nanditha (CS2026-042)</option>
-                            <option value="2">Clean Code — Rahul Sharma (EC2026-018)</option>
+                            <option value="">No active borrowed books selected</option>
                         </select>
                     </div>
 
                     <div class="bg-brand-parchment dark:bg-brand-darkSurface p-4 rounded-xl text-xs space-y-1">
-                        <div class="flex justify-between"><span>Borrower:</span> <b id="returnBorrowerName">H M Nanditha</b></div>
+                        <div class="flex justify-between"><span>Borrower:</span> <b id="returnBorrowerName">—</b></div>
                         <div class="flex justify-between"><span>Due Date:</span> <b id="returnDueDate">—</b></div>
                         <div class="flex justify-between"><span>Calculated Overdue Fine:</span> <b class="text-brand-burgundy" id="returnCalculatedFine">₹0</b></div>
                     </div>
@@ -1713,8 +1712,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     <div>
                         <label class="block text-xs font-bold text-brand-rosewood dark:text-gray-200 uppercase mb-1">Target Student *</label>
                         <select id="alertTargetStudent" class="w-full bg-white dark:bg-brand-darkSurface border border-brand-rosewood/20 dark:border-brand-darkBorder rounded-xl p-3 text-xs font-bold text-brand-rosewood dark:text-white">
-                            <option value="H M Nanditha">H M Nanditha (CS2026-042)</option>
-                            <option value="Rahul Sharma">Rahul Sharma (EC2026-018)</option>
+                            <option value="">Select a student...</option>
                         </select>
                     </div>
 
@@ -2384,8 +2382,8 @@ textarea.pf-inp{resize:vertical;min-height:96px}
             <div class="grid grid-cols-2 gap-4 bg-brand-cream dark:bg-brand-darkCard p-4 rounded-xl">
                 <div>
                     <span class="font-bold text-[10px] uppercase text-gray-500 block">Student</span>
-                    <p class="font-bold" id="recStudentName">H M Nanditha</p>
-                    <p id="recStudentRoll">CS2026-042</p>
+                    <p class="font-bold" id="recStudentName">—</p>
+                    <p id="recStudentRoll">—</p>
                 </div>
                 <div>
                     <span class="font-bold text-[10px] uppercase text-gray-500 block">Transaction Type</span>
@@ -2426,16 +2424,16 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         fineRatePerDay: 5
     };
 
-    // User State
+    // User State (blank guest state until authenticated via backend)
     let currentRole = "student"; // 'student', 'librarian', 'admin'
     let currentUser = {
-        name: "H M Nanditha",
-        rollNo: "CS2026-042",
-        email: "nanditha@univ.edu",
-        dept: "Computer Science",
+        name: "Guest Student",
+        rollNo: "",
+        email: "",
+        dept: "",
         year: "",
-        phone: "+91 9876543210",
-        anonId: "Renter #B21"
+        phone: "",
+        anonId: "Guest"
     };
 
     // Library & Rental Books Catalog
@@ -16262,42 +16260,8 @@ textarea.pf-inp{resize:vertical;min-height:96px}
     // Student Rentals Workflow Objects
     let activeStudentRentals = [];
 
-    // Student Library Directory (for Librarian view)
-    let librarianStudentsList = [
-        {
-            name: "H M Nanditha",
-            rollNo: "CS2026-042",
-            dept: "Computer Science",
-            year: "",
-            phone: "+91 9876543210",
-            email: "nanditha@univ.edu",
-            borrowedCount: 0,
-            fineBalance: 0,
-            history: []
-        },
-        {
-            name: "Rahul Sharma",
-            rollNo: "EC2026-018",
-            dept: "Engineering",
-            year: "",
-            phone: "+91 9876543211",
-            email: "rahul@univ.edu",
-            borrowedCount: 1,
-            fineBalance: 0,
-            history: ["Principia Mathematica (Returned)", "Clean Code (Active)"]
-        },
-        {
-            name: "Ananya Patel",
-            rollNo: "MA2026-009",
-            dept: "Mathematics",
-            year: "",
-            phone: "+91 9876543212",
-            email: "ananya@univ.edu",
-            borrowedCount: 0,
-            fineBalance: 0,
-            history: ["Linear Algebra (Returned)"]
-        }
-    ];
+    // Student Library Directory (populated dynamically after staff sign-in)
+    let librarianStudentsList = [];
 
     // System Notifications Store
     let notificationsList = [];
@@ -16889,8 +16853,8 @@ textarea.pf-inp{resize:vertical;min-height:96px}
             renterRealName: currentUser.name,
             renterRoll: currentUser.rollNo,
             ownerAnonId: book.ownerAnonId,
-            ownerRealName: book.ownerRealName || "Sarah Jenkins",
-            ownerRoll: book.ownerRoll || "CS2026-012",
+            ownerRealName: book.ownerRealName || "Student Owner",
+            ownerRoll: book.ownerRoll || "",
             status: "PICKUP PENDING",
             renterOtp: `RENTER-${Math.floor(1000 + Math.random() * 9000)}`,
             ownerOtp: `OWNER-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -17455,8 +17419,10 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         const targetBook = booksData.find(b => b.id === 5);
         if (targetBook) targetBook.availableCopies += 1;
 
-        // Clear fine for student
-        const student = librarianStudentsList.find(s => s.name === "H M Nanditha");
+        // Clear fine for selected student record if present
+        const selEl = document.getElementById('returnBorrowerName');
+        const selName = selEl ? selEl.textContent.trim() : '';
+        const student = librarianStudentsList.find(s => s.name === selName);
         if (student) student.fineBalance = 0;
 
         showToast('Recorded physical return! Stock updated & fine cleared.', 'success');
@@ -17616,25 +17582,20 @@ textarea.pf-inp{resize:vertical;min-height:96px}
     function renderAdminPrivacyTable() {
         const tbody = document.getElementById('adminPrivacyTableBody');
         if (!tbody) return;
-
-        tbody.innerHTML = `
+        const rows = (librarianStudentsList || []).filter(s => s && s.rollNo);
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="py-4 px-4 text-center text-xs text-gray-500">No student privacy records loaded yet.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map(s => `
             <tr class="hover:bg-brand-parchment/50">
-                <td class="py-3 px-4 font-bold text-brand-dustyRose">Owner #A47</td>
-                <td class="py-3 px-4 font-bold text-brand-rosewood dark:text-white">Sarah Jenkins</td>
-                <td class="py-3 px-4 font-mono">CS2026-012</td>
-                <td class="py-3 px-4">Computer Science</td>
-                <td class="py-3 px-4">+91 9876543299</td>
-                <td class="py-3 px-4">sarah@univ.edu</td>
-            </tr>
-            <tr class="hover:bg-brand-parchment/50">
-                <td class="py-3 px-4 font-bold text-brand-dustyRose">Renter #B21</td>
-                <td class="py-3 px-4 font-bold text-brand-rosewood dark:text-white">H M Nanditha</td>
-                <td class="py-3 px-4 font-mono">CS2026-042</td>
-                <td class="py-3 px-4">Computer Science</td>
-                <td class="py-3 px-4">+91 9876543210</td>
-                <td class="py-3 px-4">nanditha@univ.edu</td>
-            </tr>
-        `;
+                <td class="py-3 px-4 font-bold text-brand-dustyRose">${s.anonId || 'Student'}</td>
+                <td class="py-3 px-4 font-bold text-brand-rosewood dark:text-white">${s.name || ''}</td>
+                <td class="py-3 px-4 font-mono">${s.rollNo || ''}</td>
+                <td class="py-3 px-4">${s.dept || ''}</td>
+                <td class="py-3 px-4">${s.phone || ''}</td>
+                <td class="py-3 px-4">${s.email || ''}</td>
+            </tr>`).join('');
     }
 
     function renderAdminLedgerTable() {
@@ -19887,9 +19848,8 @@ textarea.pf-inp{resize:vertical;min-height:96px}
     const NX_GENRES = ['Fiction', 'Non-fiction', 'Science', 'Mathematics', 'Computer Science', 'Engineering', 'Literature', 'Philosophy', 'History', 'Academic/Textbook', 'Self-help', 'Biography'];
     const profOrd = n => ({ 1: '1st', 2: '2nd', 3: '3rd' }[n] || n + 'th');
     /* ---- college records (stand-in for the college database; keyed by USN). Official fields + Secret ID live here, never in user-editable state ---- */
-    const NX_COLLEGE_X = { 'CS2026-042': { year: 3, semester: 5, branch: 'Computer Science & Engineering', dob: '14 Aug 2005', secretId: currentUser.anonId }, 'EC2026-018': { year: 2, semester: 3, branch: 'Electronics & Communication Engineering', dob: '02 Mar 2006', secretId: 'ID-C14' }, 'MA2026-009': { year: 4, semester: 7, branch: 'Information Science & Engineering', dob: '21 Nov 2004', secretId: 'ID-D09' } };
-    const NX_COLLEGE = {}; librarianStudentsList.forEach(r => { const x = NX_COLLEGE_X[r.rollNo]; if (x) NX_COLLEGE[r.rollNo] = { usn: r.rollNo, name: r.name, email: r.email, phone: r.phone, dept: r.dept, college: 'A Legacy Bound in Books', ...x }; });
-    if (NX_COLLEGE['CS2026-042']) NX_COLLEGE['CS2026-042'].email = 'booknexus.student@gmail.com';
+    const NX_COLLEGE_X = {};
+    const NX_COLLEGE = {};
     const NX_USN_RE = /^[A-Z]{2}\d{4}-\d{3}$/, nxUsnNorm = v => String(v || '').toUpperCase().replace(/\s+/g, '');
     const nxOfficial = r => ({ name: r.name, email: r.email, phone: r.phone, studentId: r.usn, college: r.college, dept: r.dept, branch: r.branch, year: String(r.year), semester: String(r.semester), dob: r.dob, secretId: r.secretId });
     const NX_PROF_KEY = 'bnx_profiles_v1';
@@ -23543,9 +23503,8 @@ window.nvSave = gate(() => {
 (function () {
   'use strict';
   const KEY = 'bnx_auth_v1', ITER = 150000, MAX_FAILS = 5, LOCK_MS = 60000;
-  const NX_STAFF = {"ADMIN-001":{"role":"admin","name":"Library Administrator","email":"booknexus.admin@gmail.com","salt":"pxFNEOQw3j2rlz6Ovkh+yg==","hash":"q/64yWDpBjYzc9VNbPYlwPnmdVof1C094M6gm5TWxws=","iter":150000},"LIB-001":{"role":"librarian","name":"Librarian","email":"booknexus.librarian@gmail.com","salt":"1zCWESsxkqZipnSgKvg9SQ==","hash":"cBvAGk0J6/9gByOeK1ayz1u8v7JQ3+b7l+S8sF0hdSA=","iter":150000}};
-  /* DEMO LOGINS: pre-seeded so no first-login password change or sign-up is needed. Remove this block for real use. */
-  const DEMO_SEED = { staff: { "ADMIN-001": { changedAt: 1, salt: "pxFNEOQw3j2rlz6Ovkh+yg==", hash: "q/64yWDpBjYzc9VNbPYlwPnmdVof1C094M6gm5TWxws=", iter: 150000 }, "LIB-001": { changedAt: 1, salt: "1zCWESsxkqZipnSgKvg9SQ==", hash: "cBvAGk0J6/9gByOeK1ayz1u8v7JQ3+b7l+S8sF0hdSA=", iter: 150000 } }, students: { "CS2026-042": { name: "H M Nanditha", email: "booknexus.student@gmail.com", createdAt: 1, salt: "IBcwve2C2rZFn+PSjVuM6Q==", hash: "CF2cACDrku66lyni7X1Zaab1TM5Or5IiSktgDS+dWlE=", iter: 150000 } } };
+  const NX_STAFF = {};
+  const DEMO_SEED = { staff: {}, students: {} };
   const $ = id => document.getElementById(id);
   let view = 'in', staffPending = null, busy = false;
 

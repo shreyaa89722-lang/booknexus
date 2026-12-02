@@ -219,6 +219,24 @@ async function main() {
       `${vjPath} serves /(js|css)/(.*) as no-cache and /assets/(.*) as immutable`);
   }
 
+  // --- Step 0.4: No hardcoded demo identity / credential seeding in frontend ---
+  assert(
+    !indexHtml.includes("nanditha@univ.edu") && !indexHtml.includes("rahul@univ.edu") && !indexHtml.includes("sarah@univ.edu"),
+    "index.html has no hardcoded demo student emails"
+  );
+  assert(
+    !indexHtml.includes("booknexus.student@gmail.com") && !indexHtml.includes("booknexus.admin@gmail.com") && !indexHtml.includes("booknexus.librarian@gmail.com"),
+    "index.html has no hardcoded staff/student credentials in DEMO_SEED or NX_STAFF"
+  );
+  assert(
+    !bridgeSrc.includes("scholar@univ.edu") && !bridgeSrc.includes("'student123'") && !bridgeSrc.includes("booknexus.library@okhdfcbank") && !bridgeSrc.includes("nandithahm123@gmail.com"),
+    "bridge.js has no hardcoded demo student roster, password fallbacks, or demo UPI/email defaults"
+  );
+  assert(
+    !bridgeSrc.includes("localStorage.setItem(KEY, JSON.stringify(d))"),
+    "bridge.js hookAuth does not seed localStorage demo credentials"
+  );
+
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   process.exit(failed > 0 ? 1 : 0);
 }
