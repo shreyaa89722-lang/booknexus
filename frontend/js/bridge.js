@@ -1841,7 +1841,6 @@
 
       function openStep1Registration(sData) {
         window.__currentAuthEmail = raw;
-        window.__currentAuthStatus = (res.ok && data && data.success) ? (data.status || '') : '';
         const nxa = document.getElementById('nxa');
         if (nxa) nxa.classList.add('nx-roles');
         document.querySelectorAll('#nxa .nxa-seg button').forEach(b => {
@@ -1918,6 +1917,7 @@
         const data = await res.json().catch(() => ({}));
 
         window.__currentAuthEmail = raw;
+        window.__currentAuthStatus = (res.ok && data && data.success) ? (data.status || '') : '';
 
         if (res.ok && data && data.success && (data.status === 'existing' || data.isRegistered === true)) {
           // Existing registered user: show password screen
