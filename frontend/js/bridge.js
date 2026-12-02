@@ -822,18 +822,11 @@
 
     function renderNumberMatchingModal(challengeData) {
       const { challengeId, secret, displayedNumber, options } = challengeData;
-      const authModalEl = document.getElementById('authModal');
-      if (authModalEl) {
-        authModalEl.dataset.wasOpenBeforeNumMatch = authModalEl.classList.contains('hidden') ? '0' : '1';
-        authModalEl.classList.add('hidden');
-        authModalEl.style.display = 'none';
-      }
       let modal = document.getElementById('numberMatchModal');
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'numberMatchModal';
-        modal.className = 'fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
-        modal.style.zIndex = '200';
+        modal.className = 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
         modal.innerHTML = `
           <div class="bg-brand-ivory dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 sm:p-8 relative border border-brand-rosewood/20 dark:border-zinc-800 shadow-2xl text-center">
             <h3 class="text-xl font-bold mb-2">Google Sign-in Verification</h3>
@@ -849,7 +842,6 @@
         const numEl = document.getElementById('nxaVNumberMatch');
         if (numEl) numEl.textContent = displayedNumber;
         modal.classList.remove('hidden');
-        modal.style.zIndex = '200';
         modal.style.display = 'flex';
       }
 
@@ -902,11 +894,6 @@
         cancelBtn.onclick = () => {
           modal.classList.add('hidden');
           modal.style.display = 'none';
-          const authEl = document.getElementById('authModal');
-          if (authEl && authEl.dataset.wasOpenBeforeNumMatch === '1') {
-            authEl.classList.remove('hidden');
-            authEl.style.display = 'flex';
-          }
         };
       }
     }
@@ -1055,8 +1042,11 @@
       if (typeof enterStaff === 'function') {
         try { enterStaff(role, staffId); } catch (e) { }
       } else {
-        if (window.nxSessionSet) window.nxSessionSet(role, staffId, u.name, u.email);
         if (typeof setUserRole === 'function') { try { setUserRole(role); } catch (e) { } }
+      }
+      window.currentRole = role;
+      if (window.nxSessionSet) window.nxSessionSet(role, staffId, u.name, u.email);
+      if (false) {
         window.nxCurStaff = staffId;
         if (typeof closeModal === 'function') { try { closeModal('authModal'); } catch (e) { } }
         const authModal = document.getElementById('authModal');
@@ -1408,67 +1398,6 @@
           const regEmail = (isGoogle && window.__googleOnboardingData)
             ? window.__googleOnboardingData.email
             : (document.getElementById('nxlNwEm')?.textContent.split('·')[0].trim() || window.__currentAuthEmail || (document.getElementById('nxlEm')?.value || '').trim().toLowerCase());
-
-          if (isGoogle) {
-            const googleObTok = (window.__googleOnboardingData && window.__googleOnboardingData.token) || getOnboardingToken();
-            const verifyRes = await fetch(`${API_BASE}/auth/onboarding/verify-identity`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                ...(googleObTok ? { 'Authorization': `Bearer ${googleObTok}` } : {})
-              },
-              body: JSON.stringify({
-                name,
-                usn: rawUsn,
-                dob
-              })
-            });
-            const json = await verifyRes.json().catch(() => ({}));
-            if (!verifyRes.ok || !json.success) {
-              if (verifyRes.status === 401) {
-                clearOnboardingState();
-                kit.banner('Your 30-minute sign-up session expired. Please start again.', 'bad');
-                return;
-              }
-              const msg = json.message || 'Verification failed. Please check your details.';
-              if (json.field === 'dob') kit.fieldErr('nxlDob', msg);
-              else if (json.field === 'usn') kit.fieldErr('nxlUsn', msg);
-              else if (json.field === 'name') kit.fieldErr('nxlName', msg);
-              else kit.banner(msg, 'bad');
-              return;
-            }
-
-            setOnboardingToken(googleObTok);
-            window.__googleOnboardingData = Object.assign({}, window.__googleOnboardingData || {}, {
-              email: regEmail,
-              name: (json.data && json.data.name) || name,
-              usn: (json.data && json.data.usn) || rawUsn,
-              dob,
-              password: pw,
-              token: googleObTok
-            });
-
-            window.nxlStep(2);
-            const nickEl = document.getElementById('nxlNick');
-            const defaultNick = ((json.data && json.data.name) || name).split(' ')[0] || '';
-            if (nickEl && !nickEl.value.trim()) {
-              nickEl.value = defaultNick;
-            }
-            saveOnboardingDraft({
-              flow: 'google',
-              step: 2,
-              email: regEmail,
-              name: (json.data && json.data.name) || name,
-              usn: (json.data && json.data.usn) || rawUsn,
-              dob,
-              preferredName: nickEl ? nickEl.value : defaultNick,
-              bio: (document.getElementById('nxlBio')?.value || ''),
-              quizAnswers: window.__googleQuizAnswers
-            });
-            const modalBody = form.closest('.overflow-y-auto') || form;
-            if (modalBody && modalBody.scrollTo) modalBody.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
-          }
 
           // 1. Initiate registration verification code via /student/register/start
           const startRes = await fetch(`${API_BASE}/auth/student/register/start`, {
@@ -1840,6 +1769,7 @@
 
       function openStep1Registration(sData) {
         window.__currentAuthEmail = raw;
+        window.__currentAuthStatus = (res.ok && data && data.success) ? (data.status || '') : '';
         const nxa = document.getElementById('nxa');
         if (nxa) nxa.classList.add('nx-roles');
         document.querySelectorAll('#nxa .nxa-seg button').forEach(b => {
@@ -2886,6 +2816,62 @@
       }
     };
 
+    window.nxaRole = function (r) {
+      const role = r || 'student';
+      if (role !== 'student' && !window.__currentAuthEmail) {
+        if (typeof window.nxaView === 'function') window.nxaView('ch');
+        return;
+      }
+      const nxa = document.getElementById('nxa');
+      if (nxa && window.__currentAuthEmail) nxa.classList.add('nx-roles');
+      window.nxaR = role;
+      document.querySelectorAll('#nxa .nxa-seg button').forEach(b => {
+        b.setAttribute('aria-pressed', b.dataset.r === role ? 'true' : 'false');
+      });
+      const nxaUser = document.getElementById('nxaUser');
+      const nxaStaff = document.getElementById('nxaStaff');
+      const nxaRp = document.getElementById('nxaRp');
+      const rpEm = document.getElementById('nxlRpEm');
+      if (rpEm && window.__currentAuthEmail) rpEm.textContent = window.__currentAuthEmail;
+      const banner = document.getElementById('nxaBanner');
+      if (banner) { banner.hidden = true; banner.textContent = ''; }
+      if (role === 'student') {
+        if (nxaUser) { nxaUser.hidden = false; nxaUser.style.display = 'block'; }
+        if (nxaStaff) { nxaStaff.hidden = true; nxaStaff.style.display = 'none'; }
+        if (nxaRp) nxaRp.hidden = true;
+        if (window.__currentAuthEmail && typeof window.nxlEmail === 'function') {
+          const pwForm = document.getElementById('nxaVPw');
+          const nwForm = document.getElementById('nxaVNew');
+          if (pwForm && window.__currentAuthStatus === 'existing') {
+            pwForm.hidden = false; pwForm.style.display = 'block';
+            if (nwForm) { nwForm.hidden = true; nwForm.style.display = 'none'; }
+          } else if (nwForm) {
+            nwForm.hidden = false; nwForm.style.display = 'block';
+            if (pwForm) { pwForm.hidden = true; pwForm.style.display = 'none'; }
+          }
+        }
+        return;
+      }
+      if (nxaUser) { nxaUser.hidden = true; nxaUser.style.display = 'none'; }
+      if (nxaStaff) { nxaStaff.hidden = false; nxaStaff.style.display = 'block'; }
+      if (nxaRp) nxaRp.hidden = false;
+      const stV1 = document.getElementById('nxaVSt');
+      const stV2 = document.getElementById('nxaVSt2');
+      const stFp = document.getElementById('stFp');
+      if (stV1) { stV1.hidden = false; stV1.style.display = 'block'; }
+      if (stV2) stV2.hidden = true;
+      if (stFp) stFp.hidden = true;
+      const roleTitle = role === 'librarian' ? 'Librarian' : 'Admin';
+      const h3 = document.querySelector('#authModal h3');
+      if (h3) h3.textContent = roleTitle + ' Sign In';
+      const sub = document.getElementById('nxaSub');
+      if (sub) sub.textContent = role === 'librarian' ? 'Open the Librarian desk to record borrows, returns and fines.' : 'Open the Admin desk to manage users, rentals and escrow.';
+      const stGo = document.getElementById('stGo');
+      if (stGo) stGo.textContent = 'Sign in as ' + roleTitle;
+      const stId = document.getElementById('stId');
+      if (stId) { stId.placeholder = role === 'librarian' ? 'e.g. LIB-001' : 'e.g. ADMIN-001'; stId.focus(); }
+    };
+
     // Staff role-login is handled centrally by window.nxaDoSt
     window.nxaDoSt = async function (e) {
       if (e && e.preventDefault) e.preventDefault();
@@ -2918,7 +2904,7 @@
 
       try {
         const isEmail = rawId.includes('@');
-        const email = isEmail ? rawId.toLowerCase() : `${rawId.toLowerCase()}@college.edu`;
+        const email = isEmail ? rawId.toLowerCase() : (window.__currentAuthEmail || `${rawId.toLowerCase()}@college.edu`);
         const isAdm = role === 'admin' || rawId.toUpperCase().startsWith('ADM');
         const endpoint = isAdm ? `${API_BASE}/auth/admin/login` : `${API_BASE}/auth/librarian/login`;
         const payload = isAdm
@@ -2971,8 +2957,7 @@
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'setPasswordModal';
-        modal.className = 'fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
-        modal.style.zIndex = '200';
+        modal.className = 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
         modal.innerHTML = `
           <div class="bg-brand-ivory dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 sm:p-8 relative border border-brand-rosewood/20 dark:border-zinc-800 shadow-2xl">
             <h3 class="text-xl font-bold mb-2 text-center text-brand-burgundy dark:text-brand-rosewood">Set Your Account Password</h3>
@@ -4243,8 +4228,6 @@
 
     const showExpiredNotice = (msg) => {
       clearOnboardingState();
-      window.__openingCreateAccount = true;
-      setTimeout(() => { window.__openingCreateAccount = false; }, 150);
       if (typeof openModal === 'function') openModal('authModal');
       if (typeof window.nxaView === 'function') window.nxaView('ch');
       const banner = document.getElementById('nxaBanner');
@@ -4252,7 +4235,6 @@
         banner.className = 'nxa-banner bad';
         banner.textContent = msg;
         banner.hidden = false;
-        banner.style.display = 'block';
       }
       if (typeof showToast === 'function') showToast(msg, 'error');
     };
