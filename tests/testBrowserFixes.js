@@ -484,8 +484,10 @@ async function main() {
     // --- B3 & B4: Public GET /api/books + Analytics 'received' overdue + 'refunded' depositsReturned ---
     const publicBooksRes = await apiReq(port, "GET", "/api/books");
     assert(
-      publicBooksRes.status === 200 && Array.isArray(publicBooksRes.json?.data) && publicBooksRes.json.data.length >= 1,
-      "B3: GET /api/books is public (200) without an Authorization header"
+      publicBooksRes.status === 200 && Array.isArray(publicBooksRes.json?.data) && publicBooksRes.json.data.length >= 1 &&
+        indexHtml.includes("const PUBLIC_VIEWS = ['home', 'browse']") &&
+        indexHtml.includes(":not(#navBrowse)"),
+      "B3: GET /api/books is public (200) without Authorization and frontend guest gate allows public catalog browsing"
     );
 
     const adminUser = await User.create({

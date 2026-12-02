@@ -24442,13 +24442,13 @@ window.nxaView('ch');
 (function () {
 'use strict';
 const SKEY = 'bnx_session_v1', $ = id => document.getElementById(id);
-const PUBLIC_VIEWS = ['home'];
+const PUBLIC_VIEWS = ['home', 'browse'];
 let S = null, pending = null, viaPrompt = false;
 window.nxSession = () => S ? { role: S.role, id: S.id, name: S.name, email: S.email } : null;
 
 const st = document.createElement('style');
 st.textContent = '#authModal{z-index:70}#nxGateNote{display:none}#nxGateNote.on{display:block}body.nx-guest #notifBadge{display:none!important}'
-  + 'body.nx-guest #desktopNavLinks .nav-btn:not(#navHome){display:none!important}body.nx-guest #mobileNavLinks>:not(:first-child){display:none!important}';   /* signed out: only Home is shown in the menu */
+  + 'body.nx-guest #desktopNavLinks .nav-btn:not(#navHome):not(#navBrowse){display:none!important}body.nx-guest #mobileNavLinks>:nth-child(n+3){display:none!important}';   /* signed out: Home + Catalog browse stay public */
 document.head.appendChild(st);
 document.body.classList.add('nx-guest');
 
@@ -24528,11 +24528,12 @@ guard('handleListRentalSubmit', 'Sign in to list a book for rent.');
 guard('nxToggleOfferAlerts', 'Sign in to manage your offer alerts.');
 guard('toggleNotificationDrawer', 'Sign in to see your notifications.', () => window.toggleNotificationDrawer());
 guard('clearAllNotifications', 'Sign in to manage your notifications.');
-['openBookDetail', 'cpDeptGo', 'nxExploreRentals', 'nxExploreMore', 'filterByGenreDirect', 'selectGenreFilter'].forEach(n => guard(n, 'Sign in or create an account to explore Book NEXUS.'));
+['nxExploreRentals', 'nxExploreMore', 'filterByGenreDirect', 'selectGenreFilter'].forEach(n => {}); /* browse filters stay usable for guests */
+guard('cpDeptGo', 'Sign in or create an account to explore Book NEXUS.');
 
 /* Home: before sign-in, anything on the page that leads into the site (Browse, Explore, department tiles, book cards, offers...)
    asks the visitor to sign in or create an account. Only the hero carousel controls stay free. After signing in, the click is replayed. */
-const FREE_ON_HOME = '.nx-hnav,[onclick*="nxHeroGo"],#nxHeroStage,#gxPrev,#gxNext,.gx-dot,.gxPrev,.gxNext';
+const FREE_ON_HOME = '.nx-hnav,[onclick*="nxHeroGo"],[onclick*="switchNav(\'browse\')"],[onclick*="nxExploreMore"],[onclick*="nxExploreRentals"],#nxHeroStage,#gxPrev,#gxNext,.gx-dot,.gxPrev,.gxNext';
 document.addEventListener('click', function (e) {
   if (S) return;
   const home = $('viewHome'); if (!home || !home.contains(e.target)) return;
