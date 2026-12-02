@@ -5,6 +5,19 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>Book NEXUS | Academic Library & Student Rental Sanctuary</title>
     <link rel="preconnect" href="https://covers.openlibrary.org" crossorigin/>
+    <link rel="preconnect" href="https://books.google.com"/>
+    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780374533557-L.jpg?default=false" fetchpriority="high"/>
+    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780807014271-L.jpg?default=false" fetchpriority="high"/>
+    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780078028229-L.jpg?default=false" fetchpriority="high"/>
+    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9781501111112-L.jpg?default=false" fetchpriority="high"/>
+    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780073529578-L.jpg?default=false" fetchpriority="high"/>
+    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9781501197277-L.jpg?default=false" fetchpriority="high"/>
+    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780143127741-L.jpg?default=false" fetchpriority="high"/>
+    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780133489798-L.jpg?default=false" fetchpriority="high"/>
+    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9781400062751-L.jpg?default=false" fetchpriority="high"/>
+    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9781118412930-L.jpg?default=false" fetchpriority="high"/>
+    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780441172719-L.jpg?default=false" fetchpriority="high"/>
+    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780062315007-L.jpg?default=false" fetchpriority="high"/>
     <meta name="description" content="Book NEXUS - University Library Borrowing & Secure Student Textbook Rentals."/>
 
     <!-- Google Fonts & Icons -->
@@ -16240,42 +16253,6 @@ textarea.pf-inp{resize:vertical;min-height:96px}
  }
 ];
 
-    // Pre-assign deterministic local vector SVG covers for seeded external OpenLibrary/Unsplash URLs
-    // so guest load and Explore Free Library never trigger 500+ failing third-party image requests.
-    (function initSeededLocalCovers() {
-        const PAL = [
-            { a: '#7A3E41', b: '#2F1A1C', g: '#E2B866', t: '#F8EFE2' },
-            { a: '#2F5D4A', b: '#12271E', g: '#E3C98A', t: '#F4F1E4' },
-            { a: '#26466E', b: '#0E1B2E', g: '#E8B86A', t: '#F2EFE8' },
-            { a: '#5B2E5E', b: '#221027', g: '#F0C987', t: '#F8EEF2' },
-            { a: '#B0721C', b: '#58340A', g: '#FFF1CF', t: '#FFF8EA' },
-            { a: '#1F5F66', b: '#0B2A2E', g: '#F2D9A0', t: '#EEF6F4' },
-            { a: '#3A3F48', b: '#14171B', g: '#D4A359', t: '#F1ECE3' },
-            { a: '#8E2A2F', b: '#3A1013', g: '#F4DFB3', t: '#FBF1E6' }
-        ];
-        const escSvg = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        const hashStr = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-        const wrapTitle = (t, n) => { const out = []; let cur = ''; String(t).split(/\s+/).forEach(w => { if (cur && (cur + ' ' + w).length > n) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }); if (cur) out.push(cur); return out; };
-        function makeCoverArt(b) {
-            const p = PAL[hashStr(String((b && (b.title || b.id)) || '')) % PAL.length];
-            const main = String((b && b.title) || 'Untitled').split(':')[0].trim();
-            const L = wrapTitle(main, 14).slice(0, 5);
-            const fs = L.length > 4 ? 22 : 28;
-            const lh = fs * 1.22;
-            const y0 = 210 - (L.length - 1) * lh / 2;
-            const au = String((b && b.author) || '').slice(0, 34).toUpperCase();
-            const gen = String((b && (b.genreLabel || b.genre)) || '').toUpperCase().slice(0, 24);
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p.a}"/><stop offset="1" stop-color="${p.b}"/></linearGradient></defs><rect width="300" height="450" fill="url(#g)"/><rect x="24" y="36" width="252" height="378" fill="none" stroke="${p.g}" stroke-opacity=".65" stroke-width="1.5"/><text x="150" y="78" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" letter-spacing="2.5" fill="${p.g}">${escSvg(gen)}</text><text text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="${fs}" fill="${p.t}">${L.map((l, i) => `<tspan x="150" y="${(y0 + i * lh).toFixed(1)}">${escSvg(l)}</tspan>`).join('')}</text><path d="M115 362h70" stroke="${p.g}"/><text x="150" y="386" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" letter-spacing="1.2" fill="${p.t}">${escSvg(au)}</text></svg>`;
-            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-        }
-        window.bnxCoverArt = makeCoverArt;
-        booksData.forEach(b => {
-            if (b && (!b.cover || /covers\.openlibrary\.org|images\.unsplash\.com/i.test(b.cover))) {
-                b.cover = makeCoverArt(b);
-            }
-        });
-    })();
-
     // Saved Book IDs
     let savedBookIds = [];
 
@@ -18097,7 +18074,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
             <p class="text-gray-600 dark:text-gray-300 font-medium">${n.message}</p>
             <div class="flex justify-between text-[10px] font-bold"><span class="text-brand-dustyRose">${n.category || catOf(n)}</span><button onclick="const x=notificationsList.find(k=>k.id==='${n.id}'||k.id==${JSON.stringify(n.id)});if(x){x.read=!x.read;renderNotificationsList()}" class="underline">${n.read ? 'Mark unread' : 'Mark read'}</button></div></div>`).join('') || '<p class="text-xs text-gray-500 font-bold p-2">No notifications in this category.</p>';
     }
-    setupCatalogControls(); renderNotificationsList(); renderBookGrid();
+    setupCatalogControls(); renderNotificationsList();
     setInterval(checkReminders, 5000);
     renderNavLinks();
 
@@ -19313,12 +19290,32 @@ textarea.pf-inp{resize:vertical;min-height:96px}
     /* ---- real book covers (Google Books by ISBN, Open Library as backup) ---- */
     const nxEsc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const nxCovers = {};
-    async function nxApiCovers() {
-        return [];
+    async function nxApiCovers(b) {
+        const i = String(b.isbn || '').replace(/[^0-9Xx]/g, ''), words = String(b.title).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 3);
+        const qs = [i && `isbn:${i}`, `intitle:${b.title}+inauthor:${String(b.author).split(/[&,]| et al/)[0].trim()}`].filter(Boolean), out = [];
+        for (const q of qs) {
+            try {
+                const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q).replace(/%2B/g, '+')}&maxResults=3&printType=books`);
+                const j = await r.json();
+                (j.items || []).forEach(it => {
+                    const t = String(it.volumeInfo?.title || '').toLowerCase(), l = it.volumeInfo?.imageLinks;
+                    if (l && (!words.length || words.some(w => t.includes(w)))) out.push((l.thumbnail || l.smallThumbnail).replace(/^http:/, 'https:').replace(/&edge=curl/, '').replace(/zoom=\d/, 'zoom=1'));
+                });
+            } catch (e) { }
+            if (out.length) break;
+        }
+        return out;
     }
     function nxCoverUrl(b) {
+        if (b && b.cover) return Promise.resolve(b.cover);
         if (nxCovers[b.id]) return nxCovers[b.id];
-        return nxCovers[b.id] = Promise.resolve((b && b.cover) || (typeof window.bnxCoverArt === 'function' ? window.bnxCoverArt(b) : null));
+        const i = String(b.isbn || '').replace(/[^0-9Xx]/g, '');
+        const direct = i ? [`https://books.google.com/books/content?vid=ISBN${i}&printsec=frontcover&img=1&zoom=1`] : [];
+        const test = u => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 100 && im.naturalHeight >= 150 && im.naturalHeight / im.naturalWidth > 1.15 && im.naturalHeight / im.naturalWidth < 1.8); im.onerror = () => res(false); im.src = u; });
+        return nxCovers[b.id] = (async () => {
+            for (const u of [...await nxApiCovers(b), ...direct]) if (await test(u)) return u;
+            return (typeof window.bnxCoverArt === 'function') ? window.bnxCoverArt(b) : null;
+        })();
     }
     function nxFillCovers(root, list) {
         list.forEach(b => nxCoverUrl(b).then(u => {
@@ -19378,7 +19375,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         stage.onkeydown = e => { if (e.key === 'Enter') openBookDetail(nxHero.pool[nxHero.i].id); if (e.key === 'ArrowRight') nxHeroGo(nxHero.i + 1); if (e.key === 'ArrowLeft') nxHeroGo(nxHero.i - 1); };
         nxHeroDrag(stage);
         const f = pool[nxHero.i];
-        stage.innerHTML = pool.map(b => `<div class="nx-slide" data-pos="h">${nxTc(b)}<img data-cid="${b.id}" alt="Cover of ${nxEsc(b.title)} by ${nxEsc(b.author)}"></div>`).join('') +
+        stage.innerHTML = pool.map(b => `<div class="nx-slide" data-pos="h">${nxTc(b)}<img data-cid="${b.id}" loading="lazy" decoding="async" alt="Cover of ${nxEsc(b.title)} by ${nxEsc(b.author)}"></div>`).join('') +
             `<div class="nx-stage__cap"><span class="nx-stage__tag">Trending on campus</span><b>${nxEsc(f.title)}</b><span class="nx-stage__by">${nxEsc(f.author)} · ${nxStatus(f)[0]}</span><span class="nx-dots">${pool.map((b, k) => `<button type="button" aria-label="Show ${nxEsc(b.title)}" class="${k === nxHero.i ? 'on' : ''}" onclick="event.stopPropagation();nxHeroGo(${k})"></button>`).join('')}</span></div>` +
             `<button type="button" class="nx-hnav nx-hnav--l" aria-label="Previous book" onclick="event.stopPropagation();nxHeroGo(nxHero.i-1)"><span class="material-symbols-outlined">arrow_back</span></button><button type="button" class="nx-hnav nx-hnav--r" aria-label="Next book" onclick="event.stopPropagation();nxHeroGo(nxHero.i+1)"><span class="material-symbols-outlined">arrow_forward</span></button>`;
         nxFillCovers(stage, pool); nxHeroPos();
@@ -19399,7 +19396,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         const sig = list.map(b => `${b.id}:${b.availableCopies}:${b.type}`).join('|');
         if (sig === nxShelfSig && el.firstElementChild) return; nxShelfSig = sig;
         const keepLeft = el.scrollLeft;
-        el.innerHTML = list.map(b => { const [s, c] = nxStatus(b); return `<button class="nx-book" onclick="openBookDetail(${b.id})" aria-label="${nxEsc(b.title)} by ${nxEsc(b.author)}"><span class="nx-book__cover">${nxTc(b)}<img data-cid="${b.id}" alt=""></span><span class="nx-book__t">${nxEsc(b.title)}</span><span class="nx-book__a">${nxEsc(b.author)}</span><span class="nx-book__meta">${b.rating ? `<span>★ ${b.rating}</span>` : ''}<span class="nx-badge ${c}">${s}</span></span><span class="nx-book__go">View details →</span></button>`; }).join('') +
+        el.innerHTML = list.map(b => { const [s, c] = nxStatus(b); return `<button class="nx-book" onclick="openBookDetail(${b.id})" aria-label="${nxEsc(b.title)} by ${nxEsc(b.author)}"><span class="nx-book__cover">${nxTc(b)}<img data-cid="${b.id}" loading="lazy" decoding="async" alt=""></span><span class="nx-book__t">${nxEsc(b.title)}</span><span class="nx-book__a">${nxEsc(b.author)}</span><span class="nx-book__meta">${b.rating ? `<span>★ ${b.rating}</span>` : ''}<span class="nx-badge ${c}">${s}</span></span><span class="nx-book__go">View details →</span></button>`; }).join('') +
             `<button type="button" class="nx-more" onclick="nxExploreMore()" aria-label="Explore more books in the catalog"><span>Explore More</span><span class="material-symbols-outlined">arrow_forward</span></button>`;
         el.scrollLeft = keepLeft;
         nxFillCovers(el, list);
@@ -20495,8 +20492,9 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         const action = out ? remBtn(b) : lib ? `<div class="cx-note"><span class="material-symbols-outlined">local_library</span>Borrow in person</div>`
             : `<button type="button" class="cx-btn cx-btn--primary" onclick="event.stopPropagation();cxOpenRent(${b.id})">Request Student Rental</button>`;
         const tag = nxOffer && NX_OFFERS[nxOffer] ? `<span class="cx-tag">${nxOffer === 'sale' && NX_SALE[b.id] ? NX_SALE[b.id] + '% off' : 'Offer applies'}</span>` : '';
+        const cardImg = b.cover || (typeof window.bnxCoverArt === 'function' ? window.bnxCoverArt(b) : '');
         return `<article class="cx-card" tabindex="0" onclick="openBookDetail(${b.id})" onkeydown="if(event.key==='Enter'&&event.target===this)openBookDetail(${b.id})" aria-label="${esc(b.title)}">
-            <div class="cx-cover"><img src="${esc(b.cover)}" alt="Cover of ${esc(b.title)}" loading="lazy">
+            <div class="cx-cover"><img src="${esc(cardImg)}" alt="Cover of ${esc(b.title)}" loading="lazy" decoding="async">
                 <span class="cx-type ${lib ? '' : 'cx-type--rent'}">${lib ? 'Library' : 'Student rental'}</span>${tag}
                 <button type="button" class="cx-save" onclick="event.stopPropagation();toggleSaveBook(${b.id})" aria-label="${saved ? 'Remove from saved' : 'Save for later'}"><span class="material-symbols-outlined" style="font-variation-settings:'FILL' ${saved ? 1 : 0}">bookmark</span></button></div>
             <div class="cx-body">
@@ -20743,26 +20741,81 @@ ${sub ? `<text x="150" y="${(y0 + L.length * lh + 6).toFixed(1)}" text-anchor="m
     }
     window.bnxCoverArt = art;
 
-    /* ---------- cover resolution without CSP-blocked third-party search fetches ---------- */
+    /* ---------- finding the real cover: several free sources, tried on demand, each checked before use ---------- */
+    let live = 0; const wait = [];
+    const pump = () => { while (live < 8 && wait.length) { live++; wait.shift()(); } };
+    const slot = hi => new Promise(go => { hi ? wait.unshift(go) : wait.push(go); pump(); });
+    const release = () => { live--; pump(); };
+    const probe = u => new Promise(res => {
+        const im = new Image(); let fin = false;
+        const end = v => { if (fin) return; fin = true; clearTimeout(t); im.onload = im.onerror = null; res(v); };
+        const t = setTimeout(() => end(false), 6000);
+        im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight, r = h / (w || 1); end(w >= 200 && h >= 280 && r > 1.1 && r < 1.95); };
+        im.onerror = () => end(false);
+        im.src = u;
+    });
+    const first = async list => { for (const u of list) if (await probe(u)) return u; return null; };
+    const getJSON = async u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 6000); try { const r = await fetch(u, { signal: c.signal }); return r.ok ? await r.json() : null; } catch (e) { return null; } finally { clearTimeout(t); } };
+    const words = t => String(t).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 3);
+    const lead = a => String(a || '').split(/\s*(?:&|,| and | et al)\s*/)[0].replace(/\(.*?\)/g, '').trim();
+    const gb = id => [`https://books.google.com/books/content?id=${id}&printsec=frontcover&img=1&zoom=1&w=500`, `https://books.google.com/books/content?id=${id}&printsec=frontcover&img=1&zoom=1`];
+    async function viaGoogle(q, need) {
+        const j = await getJSON(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=5&printType=books`), ids = [];
+        ((j && j.items) || []).forEach(it => { const v = it.volumeInfo || {}; if (!v.imageLinks) return; const t = String(v.title || '').toLowerCase(); if (!need.length || need.some(w => t.includes(w))) ids.push(it.id); });
+        for (const id of ids.slice(0, 3)) { const u = await first(gb(id)); if (u) return u; }
+        return null;
+    }
+    async function viaOL(b) {
+        const j = await getJSON(`https://openlibrary.org/search.json?title=${encodeURIComponent(String(b.title).split(':')[0])}&author=${encodeURIComponent(lead(b.author))}&limit=6&fields=title,cover_i`);
+        for (const d of ((j && j.docs) || []).filter(d => d.cover_i).slice(0, 3)) { const u = `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg?default=false`; if (await probe(u)) return u; }
+        return null;
+    }
+    const anyOf = arr => Promise.any(arr.map(p => p.then(x => x || Promise.reject()))).catch(() => null);
+    async function find(b) {
+        const i = digits(b.isbn), i10 = isbn10(i), main = String(b.title).split(':')[0].trim(), need = words(main);
+        const late = [];
+        if (i) late.push(viaGoogle(`isbn:${i}`, []));
+        late.push(viaOL(b), viaGoogle(`intitle:${main} inauthor:${lead(b.author)}`, need));
+        if (i10) late.push(first([`https://m.media-amazon.com/images/P/${i10}.01.LZZZZZZZ.jpg`, `https://images-na.ssl-images-amazon.com/images/P/${i10}.01.LZZZZZZZ.jpg`]));
+        return anyOf(late);
+    }
     const memo = new Map();
-    function cover(b) {
+    function cover(b, hi) {
         const m = memo.get(b.id); if (m && m.b === b) return m.p;
-        const p = Promise.resolve((b && b.cover && !SEEDED.test(b.cover)) ? b.cover : ((b && b.cover) || art(b)));
+        const ck = 'bnxd:' + (digits(b.isbn) || b.title); let hit = null; try { hit = localStorage.getItem(ck); } catch (e) { } if (hit) { const q = Promise.resolve(hit); memo.set(b.id, { b, p: q }); return q; }
+        const p = (async () => { await slot(hi); try { const r = await find(b); if (r) try { localStorage.setItem(ck, r); } catch (e) { } return r; } catch (e) { return null; } finally { release(); } })();
         memo.set(b.id, { b, p }); return p;
     }
-    /* Home gallery / hero use this: existing book cover, falling back cleanly to designed cover */
-    if (typeof nxCoverUrl === 'function') nxCoverUrl = b => Promise.resolve((b && b.cover) || art(b));
+
+    const map = Object.create(null);
+    const swap = (im, u) => { im.dataset.bnx = '1'; im.removeAttribute('srcset'); im.src = u; };
+    function apply(b, u) {
+        if (!u || !b || b.cover === u) return; const old = b.cover;
+        if (old && booksData.filter(x => x.cover === old).length === 1) {
+            map[old] = u;
+            document.querySelectorAll('img').forEach(im => { if (im.getAttribute('src') === old) swap(im, u); });
+        }
+        b.cover = u;
+    }
+    /* Home gallery / hero use this: existing book cover, Google Books / Open Library lookup if missing, designed SVG fallback */
+    if (typeof nxCoverUrl === 'function') nxCoverUrl = b => (!b || b.cover) ? Promise.resolve((b && b.cover) || art(b)) : cover(b, true).then(u => { if (u) apply(b, u); return u || art(b); });
     if (typeof nxFillCovers === 'function') nxFillCovers = function (root, list) {
         list.forEach(b => {
-            const q = `img[data-cid="${b.id}"]`, u = (b && b.cover) || art(b);
-            root.querySelectorAll(q).forEach(im => { im.onload = () => im.classList.add('ld'); if (im.getAttribute('src') !== u) im.src = u; });
+            const q = `img[data-cid="${b.id}"]`;
+            if (b && b.cover) {
+                root.querySelectorAll(q).forEach(im => { im.onload = () => im.classList.add('ld'); if (im.getAttribute('src') !== b.cover) im.src = b.cover; });
+            } else {
+                const a = art(b);
+                root.querySelectorAll(q).forEach(im => { if (!im.getAttribute('src')) { im.onload = () => im.classList.add('ld'); im.src = a; } });
+                nxCoverUrl(b).then(u => { if (!u) return; root.querySelectorAll(q).forEach(im => { im.onload = () => im.classList.add('ld'); if (im.getAttribute('src') !== u) im.src = u; }); });
+            }
         });
     };
     window.bnxCover = cover;
 })();
 </script>
 <script id="bnxNoBroken">
-/* Book NEXUS: fall back cleanly to designed SVG cover if an image fails */
+/* Book NEXUS: fall back via cover lookups or designed SVG cover only when an image errors (keeps loading="lazy") */
 (function () {
     'use strict';
     const bookOf = im => {
@@ -20772,11 +20825,15 @@ ${sub ? `<text x="150" y="${(y0 + L.length * lh + 6).toFixed(1)}" text-anchor="m
         if (!b) { const a = (im.getAttribute('alt') || '').replace(/^Cover of\s*/i, '').trim(); if (a) b = L.find(x => x && x.title === a); }
         return b;
     };
-    function heal(im) {
+    async function heal(im) {
         if (im.dataset.bnxDone) return;
         im.dataset.bnxDone = '1';
         const b = bookOf(im);
-        if (b && window.bnxCoverArt) { im.src = window.bnxCoverArt(b); im.classList.add('ld'); }
+        if (!b) return;
+        let u = null;
+        try { if (window.bnxCover) u = await window.bnxCover(b, true); } catch (e) {}
+        if (u && u !== im.getAttribute('src')) { im.src = u; im.classList.add('ld'); }
+        else if (window.bnxCoverArt) { im.src = window.bnxCoverArt(b); im.classList.add('ld'); }
         im.style.display = '';
     }
     document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && !(t.src || '').startsWith('data:')) { heal(t); } }, true);
@@ -21118,7 +21175,7 @@ html:not(.dark) #viewHome .gx-nav { background: rgba(70,40,42,.04); }
         const list = items.map(x => x.b), sig = list.map(b => [b.id, b.availableCopies, b.type, offerLabel(b), offerLines(b).join('~')].join(':')).join('|');
         if (sig === gx.sig && st.firstElementChild) { gx.c.layout(); return; }
         gx.sig = sig; gx.list = list; gx.ready = false;
-        st.innerHTML = list.map(b => `<article class="gx-c" role="button" aria-label="${esc(b.title)} by ${esc(b.author)}" ${fire(b)}>${gxTc(b)}<img data-cid="${b.id}" alt="Cover of ${esc(b.title)} by ${esc(b.author)}">${offerSb(b)}</article>`).join('');
+        st.innerHTML = list.map(b => `<article class="gx-c" role="button" aria-label="${esc(b.title)} by ${esc(b.author)}" ${fire(b)}>${gxTc(b)}<img data-cid="${b.id}" loading="lazy" decoding="async" alt="Cover of ${esc(b.title)} by ${esc(b.author)}">${offerSb(b)}</article>`).join('');
         gx.c.pos = Math.min(Math.round(gx.c.pos), list.length - 1); gx.c.idx = -1;
         buildDots($('gxDots'), list.length, 'gx-dot', list.map(b => b.title), i => gx.c.goIdx(i));
         gx.c.layout(); gxCaption(false); gx.ready = true;
@@ -21181,7 +21238,7 @@ html:not(.dark) #viewHome .gx-nav { background: rgba(70,40,42,.04); }
         if (!force && s === sig && !sec.hidden) { fy.c.layout(); return; } sig = s;
         sec.hidden = false; fyEnsure(wrap);
         const personal = items.some(x => x.personal); fy.list = items.map(x => x.b); fy.ready = false;
-        $('fycStage').innerHTML = fy.list.map((b, k) => { const lib = b.type === 'library'; return `<article class="fyc-c" data-k="${k}" role="button" aria-label="${esc(b.title)} by ${esc(b.author)}" ${fire(b)}><img src="${esc(b.cover)}" alt="Cover of ${esc(b.title)}" loading="lazy" draggable="false">${spineOf(b)}${offerSb(b)}<span class="fyb-ty ${lib ? '' : 'is-rent'}">${lib ? 'Library' : 'Student rental'}</span></article>`; }).join('');
+        $('fycStage').innerHTML = fy.list.map((b, k) => { const lib = b.type === 'library'; return `<article class="fyc-c" data-k="${k}" role="button" aria-label="${esc(b.title)} by ${esc(b.author)}" ${fire(b)}><img src="${esc(b.cover || (window.bnxCoverArt ? window.bnxCoverArt(b) : ''))}" alt="Cover of ${esc(b.title)}" loading="lazy" decoding="async" draggable="false">${spineOf(b)}${offerSb(b)}<span class="fyb-ty ${lib ? '' : 'is-rent'}">${lib ? 'Library' : 'Student rental'}</span></article>`; }).join('');
         fy.c.pos = Math.min(Math.round(fy.c.pos), fy.list.length - 1); fy.c.idx = -1;
         buildDots($('fycDots'), fy.list.length, 'fyc-dot', fy.list.map(b => b.title), i => fy.c.goIdx(i));
         fy.c.layout(); fyCaption(false); fy.ready = true; fy.c.restart();

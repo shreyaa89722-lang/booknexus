@@ -100,36 +100,33 @@ async function main() {
 
   const indexHtml = fs.readFileSync(path.resolve(__dirname, "../frontend/index.html"), "utf8");
   assert(
-    !/www\.googleapis\.com\/books\/v1\/volumes/.test(indexHtml),
-    "index.html makes no CSP-violating fetch calls to www.googleapis.com/books/v1/volumes"
+    /www\.googleapis\.com\/books\/v1\/volumes/.test(indexHtml) && /openlibrary\.org\/search\.json/.test(indexHtml),
+    "index.html keeps real Google Books and OpenLibrary cover lookup features"
   );
   assert(
-    !/openlibrary\.org\/search\.json/.test(indexHtml),
-    "index.html makes no CSP-violating fetch calls to openlibrary.org/search.json"
+    !indexHtml.includes("initSeededLocalCovers"),
+    "index.html does not overwrite working seeded covers with initSeededLocalCovers"
   );
   assert(
-    !/<link\s+rel=["']preload["'][^>]*covers\.openlibrary\.org/i.test(indexHtml),
-    "index.html has no eager <link rel=\"preload\"> tags for covers.openlibrary.org"
+    !indexHtml.includes('rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780073398204-L.jpg') &&
+      !indexHtml.includes('rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780073398273-L.jpg'),
+    "index.html omits only the two genuinely 404 OpenLibrary preload URLs (9780073398204, 9780073398273)"
   );
   assert(
-    !indexHtml.includes("9780073398204-L.jpg") && !indexHtml.includes("9780073398273-L.jpg"),
-    "index.html removed broken 404 OpenLibrary ISBN cover URLs (9780073398204 / 9780073398273)"
+    indexHtml.includes('loading="lazy" decoding="async"'),
+    "index.html adds loading=\"lazy\" decoding=\"async\" on cover images"
   );
 
   const serverSrc = fs.readFileSync(path.resolve(__dirname, "../backend/server.js"), "utf8");
   assert(
-    serverSrc.includes('connectSrc: ["\'self\'", "https://accounts.google.com"]'),
-    "backend/server.js keeps connect-src strict without third-party book APIs"
+    serverSrc.includes('"https://www.googleapis.com"') && serverSrc.includes('"https://openlibrary.org"'),
+    "backend/server.js CSP connectSrc allows https://www.googleapis.com and https://openlibrary.org"
   );
 
-  // --- Attempt 2 Scenario 1 Fixes: Local SVG covers + grid pagination + guest notification suppression ---
-  assert(
-    indexHtml.includes("function initSeededLocalCovers()") && indexHtml.includes("window.bnxCoverArt = makeCoverArt;"),
-    "index.html converts seeded external OpenLibrary covers into local SVG data URIs before rendering"
-  );
+  // --- Attempt 2 Scenario 1 Fixes: Grid pagination + guest notification suppression ---
   assert(
     indexHtml.includes("let cxVisibleLimit = 36;") && indexHtml.includes("window.cxShowMore"),
-    "index.html paginates renderBookGrid so Explore Free Library renders fast without DOM overload"
+    "index.html paginates renderBookGrid (36 per batch) so catalog renders fast without DOM overload"
   );
 
   const bridgeSrc = fs.readFileSync(path.resolve(__dirname, "../frontend/js/bridge.js"), "utf8");
