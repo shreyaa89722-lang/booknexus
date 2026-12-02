@@ -529,12 +529,12 @@
       QUIZ_QUESTIONS.forEach((Q, qi) => {
         const sel = window.__googleQuizAnswers[qi] || [];
         html += `<div style="background:rgba(243,233,216,0.4);border:1px solid rgba(166,123,125,0.25);border-radius:12px;padding:10px 12px;">
-          <p style="font-weight:700;font-size:12px;margin:0 0 6px;color:var(--nx-ivory,#46282A);">Q${qi + 1}. ${Q.q}</p>
+          <p style="font-weight:700;font-size:12px;margin:0 0 6px;color:var(--nx-ivory,#46282A);">Q${qi + 1}. ${escapeHtml(Q.q)}</p>
           <div style="display:grid;grid-template-columns:1fr;gap:4px;">
             ${Q.opts.map(([optId, optLabel]) => {
           const isSelected = sel.includes(optId);
-          return `<button type="button" class="bnx-quiz-pill" data-qi="${qi}" data-opt="${optId}" style="text-align:left;padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:${isSelected ? '700' : '500'};border:1px solid ${isSelected ? '#C9AE7E' : 'rgba(166,123,125,0.25)'};background:${isSelected ? '#46282A' : 'rgba(255,255,255,0.7)'};color:${isSelected ? '#FDFBF7' : '#3F2528'};cursor:pointer;transition:all 0.15s ease;">
-                <span style="display:inline-block;width:14px;height:14px;line-height:14px;text-align:center;border-radius:50%;font-size:9px;margin-right:6px;background:${isSelected ? '#C9AE7E' : 'rgba(166,123,125,0.2)'};color:${isSelected ? '#1B140D' : 'inherit'};font-weight:700;">${optId.toUpperCase()}</span>${optLabel}
+          return `<button type="button" class="bnx-quiz-pill" data-qi="${qi}" data-opt="${escapeHtml(optId)}" style="text-align:left;padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:${isSelected ? '700' : '500'};border:1px solid ${isSelected ? '#C9AE7E' : 'rgba(166,123,125,0.25)'};background:${isSelected ? '#46282A' : 'rgba(255,255,255,0.7)'};color:${isSelected ? '#FDFBF7' : '#3F2528'};cursor:pointer;transition:all 0.15s ease;">
+                <span style="display:inline-block;width:14px;height:14px;line-height:14px;text-align:center;border-radius:50%;font-size:9px;margin-right:6px;background:${isSelected ? '#C9AE7E' : 'rgba(166,123,125,0.2)'};color:${isSelected ? '#1B140D' : 'inherit'};font-weight:700;">${escapeHtml(optId.toUpperCase())}</span>${escapeHtml(optLabel)}
               </button>`;
         }).join('')}
           </div>
@@ -4237,7 +4237,11 @@
         token: obTok
       };
       window.__currentAuthEmail = window.__emailRegistrationData.email;
+      window.__openingCreateAccount = true;
+      setTimeout(() => { window.__openingCreateAccount = false; }, 150);
       if (typeof openModal === 'function') openModal('authModal');
+      const nxa = document.getElementById('nxa');
+      if (nxa) nxa.classList.add('nx-roles');
       const nxaUser = document.getElementById('nxaUser');
       if (nxaUser) { nxaUser.hidden = false; nxaUser.style.display = 'block'; }
       const nxaStaff = document.getElementById('nxaStaff');
