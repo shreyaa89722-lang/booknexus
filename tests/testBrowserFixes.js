@@ -122,6 +122,51 @@ async function main() {
     "backend/server.js keeps connect-src strict without third-party book APIs"
   );
 
+  // --- Attempt 2 Scenario 1 Fixes: Local SVG covers + grid pagination + guest notification suppression ---
+  assert(
+    indexHtml.includes("function initSeededLocalCovers()") && indexHtml.includes("window.bnxCoverArt = makeCoverArt;"),
+    "index.html converts seeded external OpenLibrary covers into local SVG data URIs before rendering"
+  );
+  assert(
+    indexHtml.includes("let cxVisibleLimit = 36;") && indexHtml.includes("window.cxShowMore"),
+    "index.html paginates renderBookGrid so Explore Free Library renders fast without DOM overload"
+  );
+
+  const bridgeSrc = fs.readFileSync(path.resolve(__dirname, "../frontend/js/bridge.js"), "utf8");
+  let capturedFetchUrls = [];
+  const noop2 = () => {};
+  const fakeEl2 = {
+    value: "", textContent: "", hidden: true, style: {},
+    classList: { add: noop2, remove: noop2, contains: () => false, toggle: noop2 },
+    setAttribute: noop2, getAttribute: () => null, removeAttribute: noop2,
+    addEventListener: noop2, querySelector: () => null, querySelectorAll: () => [],
+    closest: () => null, appendChild: noop2, insertBefore: noop2, insertAdjacentHTML: noop2,
+  };
+  let scheduledFns = [];
+  const guestWin = {
+    document: {
+      readyState: "complete", body: { ...fakeEl2 }, head: { ...fakeEl2 }, documentElement: { ...fakeEl2 },
+      getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+      createElement: () => ({ ...fakeEl2 }), addEventListener: noop2,
+    },
+    location: { protocol: "http:", hostname: "localhost", port: "5055", origin: "http://localhost:5055", pathname: "/", search: "", hash: "" },
+    localStorage: { _s: {}, getItem(k) { return this._s[k] || null; }, setItem(k, v) { this._s[k] = String(v); }, removeItem(k) { delete this._s[k]; }, clear() { this._s = {}; } },
+    sessionStorage: { _s: {}, getItem(k) { return this._s[k] || null; }, setItem(k, v) { this._s[k] = String(v); }, removeItem(k) { delete this._s[k]; }, clear() { this._s = {}; } },
+    navigator: {}, history: { replaceState: noop2 },
+    currentUser: { name: "H M Nanditha", email: "nanditha@univ.edu" },
+    fetch: async (url) => { capturedFetchUrls.push(String(url)); return { ok: true, json: async () => ({ success: true, data: [] }) }; },
+    setTimeout: (fn) => { scheduledFns.push(fn); return scheduledFns.length; },
+    clearTimeout: noop2, setInterval: () => 0, clearInterval: noop2, addEventListener: noop2,
+    console: { log: noop2, warn: noop2, error: noop2 },
+  };
+  guestWin.window = guestWin;
+  vm.runInContext(bridgeSrc, vm.createContext(guestWin));
+  for (const fn of scheduledFns) { if (typeof fn === "function") await fn(); }
+  assert(
+    !capturedFetchUrls.some((u) => u.includes("/notifications")),
+    "bridge.js does not call /api/notifications in guest mode without an auth token"
+  );
+
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   process.exit(failed > 0 ? 1 : 0);
 }

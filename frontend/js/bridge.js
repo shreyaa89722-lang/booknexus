@@ -2948,8 +2948,10 @@
       authToken = null;
       window.__googleOnboardingData = null;
       localStorage.removeItem('booknexus_token');
+      localStorage.removeItem('bookhive_token');
       localStorage.removeItem('currentUser');
       localStorage.removeItem('booknexus_user');
+      localStorage.removeItem('bookhive_user');
       sessionStorage.clear();
       if (window.google && window.google.accounts && window.google.accounts.id) {
         try { window.google.accounts.id.disableAutoSelect(); } catch (e) { }
@@ -4737,8 +4739,9 @@
   };
 
   window.testAllEmailNotifications = async function () {
+    const token = getAuthToken();
     const targetEmail = (currentUser && currentUser.email) ? currentUser.email : '';
-    if (!targetEmail) {
+    if (!token || !targetEmail) {
       if (typeof showToast === 'function') showToast('Please sign in to send email notifications.', 'warning');
       return;
     }
@@ -4748,7 +4751,10 @@
     try {
       const res = await fetch(`${API_BASE}/notifications/test-all`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
         body: JSON.stringify({ email: targetEmail, name: targetName })
       });
       const data = await res.json();
@@ -4765,8 +4771,15 @@
 
   async function fetchLiveNotifications() {
     try {
-      const email = (currentUser && currentUser.email) ? currentUser.email : '';
-      const res = await fetch(`${API_BASE}/notifications${email ? '?email=' + encodeURIComponent(email) : ''}`);
+      const token = getAuthToken();
+      if (!token) {
+        cachedNotifications = [];
+        return;
+      }
+      const res = await fetch(`${API_BASE}/notifications`, {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      if (!res.ok) return;
       const json = await res.json();
       if (json && json.success && Array.isArray(json.data)) {
         cachedNotifications = json.data;

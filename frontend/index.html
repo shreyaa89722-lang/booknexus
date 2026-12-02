@@ -16240,6 +16240,42 @@ textarea.pf-inp{resize:vertical;min-height:96px}
  }
 ];
 
+    // Pre-assign deterministic local vector SVG covers for seeded external OpenLibrary/Unsplash URLs
+    // so guest load and Explore Free Library never trigger 500+ failing third-party image requests.
+    (function initSeededLocalCovers() {
+        const PAL = [
+            { a: '#7A3E41', b: '#2F1A1C', g: '#E2B866', t: '#F8EFE2' },
+            { a: '#2F5D4A', b: '#12271E', g: '#E3C98A', t: '#F4F1E4' },
+            { a: '#26466E', b: '#0E1B2E', g: '#E8B86A', t: '#F2EFE8' },
+            { a: '#5B2E5E', b: '#221027', g: '#F0C987', t: '#F8EEF2' },
+            { a: '#B0721C', b: '#58340A', g: '#FFF1CF', t: '#FFF8EA' },
+            { a: '#1F5F66', b: '#0B2A2E', g: '#F2D9A0', t: '#EEF6F4' },
+            { a: '#3A3F48', b: '#14171B', g: '#D4A359', t: '#F1ECE3' },
+            { a: '#8E2A2F', b: '#3A1013', g: '#F4DFB3', t: '#FBF1E6' }
+        ];
+        const escSvg = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const hashStr = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+        const wrapTitle = (t, n) => { const out = []; let cur = ''; String(t).split(/\s+/).forEach(w => { if (cur && (cur + ' ' + w).length > n) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }); if (cur) out.push(cur); return out; };
+        function makeCoverArt(b) {
+            const p = PAL[hashStr(String((b && (b.title || b.id)) || '')) % PAL.length];
+            const main = String((b && b.title) || 'Untitled').split(':')[0].trim();
+            const L = wrapTitle(main, 14).slice(0, 5);
+            const fs = L.length > 4 ? 22 : 28;
+            const lh = fs * 1.22;
+            const y0 = 210 - (L.length - 1) * lh / 2;
+            const au = String((b && b.author) || '').slice(0, 34).toUpperCase();
+            const gen = String((b && (b.genreLabel || b.genre)) || '').toUpperCase().slice(0, 24);
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p.a}"/><stop offset="1" stop-color="${p.b}"/></linearGradient></defs><rect width="300" height="450" fill="url(#g)"/><rect x="24" y="36" width="252" height="378" fill="none" stroke="${p.g}" stroke-opacity=".65" stroke-width="1.5"/><text x="150" y="78" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" letter-spacing="2.5" fill="${p.g}">${escSvg(gen)}</text><text text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="${fs}" fill="${p.t}">${L.map((l, i) => `<tspan x="150" y="${(y0 + i * lh).toFixed(1)}">${escSvg(l)}</tspan>`).join('')}</text><path d="M115 362h70" stroke="${p.g}"/><text x="150" y="386" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" letter-spacing="1.2" fill="${p.t}">${escSvg(au)}</text></svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+        window.bnxCoverArt = makeCoverArt;
+        booksData.forEach(b => {
+            if (b && (!b.cover || /covers\.openlibrary\.org|images\.unsplash\.com/i.test(b.cover))) {
+                b.cover = makeCoverArt(b);
+            }
+        });
+    })();
+
     // Saved Book IDs
     let savedBookIds = [];
 
@@ -20473,13 +20509,26 @@ textarea.pf-inp{resize:vertical;min-height:96px}
     }
 
     /* ---------- main render ---------- */
+    let cxFilterSig = '';
+    let cxVisibleLimit = 36;
+    window.cxShowMore = function () { cxVisibleLimit += 36; window.renderBookGrid(); };
     window.renderBookGrid = function () {
         const grid = $('bookGrid'); if (!grid) return;
         const l = results();
+        const sig = JSON.stringify([activeFilters, deptSel, genreSel, availSel, condSel, sortKey, nxOffer]);
+        if (sig !== cxFilterSig) { cxFilterSig = sig; cxVisibleLimit = 36; }
         renderBar(); renderChips();
         if (openKey) renderPop();
         $('resultsCounterText').textContent = `Showing ${l.length} book${l.length === 1 ? '' : 's'}`;
-        grid.innerHTML = l.length ? l.map(card).join('') : `<div class="cx-empty"><span class="material-symbols-outlined">search_off</span><h3>No books found</h3><p>Try a different search or remove some filters.</p><button type="button" class="cx-btn cx-btn--primary" onclick="resetAllFilters()">Clear Filters</button></div>`;
+        if (!l.length) {
+            grid.innerHTML = `<div class="cx-empty"><span class="material-symbols-outlined">search_off</span><h3>No books found</h3><p>Try a different search or remove some filters.</p><button type="button" class="cx-btn cx-btn--primary" onclick="resetAllFilters()">Clear Filters</button></div>`;
+        } else {
+            const shown = l.slice(0, cxVisibleLimit);
+            const moreBtn = l.length > shown.length
+                ? `<div style="grid-column:1/-1;display:flex;justify-content:center;padding:12px 0"><button type="button" class="cx-btn cx-btn--ghost" onclick="cxShowMore()">Show more books (${l.length - shown.length} remaining)</button></div>`
+                : '';
+            grid.innerHTML = shown.map(card).join('') + moreBtn;
+        }
         const m = $('bookDetailModal'); if (detailId != null && m && !m.classList.contains('hidden')) detail(detailId);
     };
     window.applyFilters = () => window.renderBookGrid();
