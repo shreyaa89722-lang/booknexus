@@ -2953,8 +2953,8 @@
 
       try {
         const book = booksData.find(b => b.id === bookId);
-        const bookMongoId = (book && book.backendId) ? book.backendId : '6ad83761ebf9a8210e0f276b';
-        if (authToken) {
+        const bookMongoId = (book && book.backendId) ? book.backendId : null;
+        if (authToken && bookMongoId) {
           const res = await fetch(`${API_BASE}/rentals`, {
             method: 'POST',
             headers: {
@@ -3076,12 +3076,18 @@
         if (c) {
           const typeIcons = {
             sign_in: { icon: 'lock', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', label: 'Sign-In Alert' },
+            welcome: { icon: 'waving_hand', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', label: 'Welcome' },
             book_buying: { icon: 'shopping_bag', color: 'text-amber-800 bg-amber-50 border-amber-200', label: 'Order Placed' },
-            pending: { icon: 'hourglass_empty', color: 'text-amber-600 bg-amber-50 border-amber-200', label: 'Pending Status' },
-            accepted: { icon: 'check_circle', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', label: 'Book Accepted' },
+            rental_request: { icon: 'hourglass_empty', color: 'text-amber-600 bg-amber-50 border-amber-200', label: 'Rental Requested' },
+            rental_rejected: { icon: 'cancel', color: 'text-rose-700 bg-rose-50 border-rose-200', label: 'Request Declined' },
+            pending: { icon: 'hourglass_empty', color: 'text-amber-600 bg-amber-50 border-amber-200', label: 'Requested' },
+            accepted: { icon: 'check_circle', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', label: 'Approved' },
             otp: { icon: 'key', color: 'text-amber-700 bg-amber-50 border-amber-200', label: 'Pickup OTP' },
-            successfully_received: { icon: 'menu_book', color: 'text-blue-700 bg-blue-50 border-blue-200', label: 'Book Received' },
-            penalty: { icon: 'warning', color: 'text-rose-700 bg-rose-50 border-rose-200', label: 'Late Penalty' },
+            successfully_received: { icon: 'menu_book', color: 'text-blue-700 bg-blue-50 border-blue-200', label: 'Received' },
+            return_requested: { icon: 'assignment_return', color: 'text-amber-700 bg-amber-50 border-amber-200', label: 'Return Requested' },
+            return_confirmed: { icon: 'assignment_turned_in', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', label: 'Returned' },
+            penalty: { icon: 'warning', color: 'text-rose-700 bg-rose-50 border-rose-200', label: 'Overdue Penalty' },
+            overdue_notice: { icon: 'warning', color: 'text-rose-700 bg-rose-50 border-rose-200', label: 'Overdue Notice' },
             completed: { icon: 'verified', color: 'text-emerald-800 bg-emerald-50 border-emerald-200', label: 'Completed' },
           };
 

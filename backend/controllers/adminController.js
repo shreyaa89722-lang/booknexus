@@ -261,7 +261,7 @@ const createLibrarian = asyncHandler(async (req, res) => {
     // Dispatch setup email in background
     (async () => {
         try {
-            const clientOrigin = process.env.CLIENT_URL || "https://booknexus-lemon.vercel.app";
+            const clientOrigin = (process.env.CLIENT_URL || "").split(",").map(s => s.trim()).find(Boolean) || "https://booknexus-lemon.vercel.app";
             const setupUrl = `${clientOrigin}/#set-password=${setupTokenHex}`;
             await sendRawEmail({
                 to: email,
@@ -324,7 +324,7 @@ const sendUserReset = asyncHandler(async (req, res) => {
 
     (async () => {
         try {
-            const clientOrigin = process.env.CLIENT_URL || "https://booknexus-lemon.vercel.app";
+            const clientOrigin = (process.env.CLIENT_URL || "").split(",").map(s => s.trim()).find(Boolean) || "https://booknexus-lemon.vercel.app";
             const resetUrl = `${clientOrigin}/#set-password=${resetTokenHex}`;
             await sendRawEmail({
                 to: target.email,

@@ -33,6 +33,7 @@ const Transaction = require("../backend/models/transaction");
 const Notification = require("../backend/models/notification");
 const emailService = require("../backend/services/emailService");
 const authRoutes = require("../backend/routes/authroutes");
+const bookRoutes = require("../backend/routes/bookroutes");
 const notificationRoutes = require("../backend/routes/notificationRoutes");
 const rentalRoutes = require("../backend/routes/rentalroutes");
 const paymentRoutes = require("../backend/routes/paymentRoutes");
@@ -262,11 +263,12 @@ async function main() {
   );
 
   // --- Step 0.5: Cross-user isolation across notifications, rentals, payments, analytics ---
-  const mongo = await MongoMemoryServer.create();
+  const mongo = await MongoMemoryServer.create({ instance: { launchTimeout: 30000 } });
   await mongoose.connect(mongo.getUri());
   const apiApp = express();
   apiApp.use(express.json());
   apiApp.use("/api/auth", authRoutes);
+  apiApp.use("/api/books", bookRoutes);
   apiApp.use("/api/notifications", notificationRoutes);
   apiApp.use("/api/rentals", rentalRoutes);
   apiApp.use("/api/payments", paymentRoutes);
@@ -477,6 +479,52 @@ async function main() {
     assert(
       gXssRes.status === 400 && gXssBioRes.status === 400,
       "B2: POST /api/auth/complete-onboarding returns 400 when preferredName or bio contains '<' or '>'"
+    );
+
+    // --- B3 & B4: Public GET /api/books + Analytics 'received' overdue + 'refunded' depositsReturned ---
+    const publicBooksRes = await apiReq(port, "GET", "/api/books");
+    assert(
+      publicBooksRes.status === 200 && Array.isArray(publicBooksRes.json?.data) && publicBooksRes.json.data.length >= 1,
+      "B3: GET /api/books is public (200) without an Authorization header"
+    );
+
+    const adminUser = await User.create({
+      name: "Admin Test",
+      email: "admb4@college.edu",
+      staffId: "ADM-901",
+      role: "admin",
+      password: "Password@123",
+      registrationCompleted: true,
+    });
+    const adminToken = generateToken(adminUser);
+
+    await Rental.findByIdAndUpdate(rentalB._id, {
+      $set: { status: "received", dueDate: new Date(Date.now() - 3 * 86400000) },
+    });
+    await Transaction.create({
+      user: studentB._id,
+      rental: rentalB._id,
+      book: bookB._id,
+      type: "deposit_refund",
+      amount: 120,
+      status: "refunded",
+      transactionRef: "TXN-REFUND-B4",
+    });
+
+    const overviewAdmin = await apiReq(port, "GET", "/api/analytics/overview", adminToken);
+    const dashB4 = await apiReq(port, "GET", "/api/analytics/user-dashboard", tokenB);
+    assert(
+      overviewAdmin.status === 200 &&
+        Array.isArray(overviewAdmin.json?.data?.overdueRentals) &&
+        overviewAdmin.json.data.overdueRentals.some((r) => String(r._id) === String(rentalB._id)),
+      "B4: GET /api/analytics/overview includes past-due 'received' rentals in overdueRentals"
+    );
+    assert(
+      dashB4.status === 200 &&
+        dashB4.json?.data?.summary?.depositsReturned === 120 &&
+        dashB4.json?.data?.summary?.depositsHeld === 0 &&
+        dashB4.json?.data?.records?.rentals?.[0]?.depositReturned === 120,
+      "B4: GET /api/analytics/user-dashboard counts status='refunded' deposit_refund transactions in depositsReturned"
     );
   } finally {
     emailService.recentNotifications.length = 0;
