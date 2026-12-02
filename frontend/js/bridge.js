@@ -822,18 +822,11 @@
 
     function renderNumberMatchingModal(challengeData) {
       const { challengeId, secret, displayedNumber, options } = challengeData;
-      const authModalEl = document.getElementById('authModal');
-      if (authModalEl) {
-        authModalEl.dataset.wasOpenBeforeNumMatch = authModalEl.classList.contains('hidden') ? '0' : '1';
-        authModalEl.classList.add('hidden');
-        authModalEl.style.display = 'none';
-      }
       let modal = document.getElementById('numberMatchModal');
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'numberMatchModal';
-        modal.className = 'fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
-        modal.style.zIndex = '200';
+        modal.className = 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
         modal.innerHTML = `
           <div class="bg-brand-ivory dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 sm:p-8 relative border border-brand-rosewood/20 dark:border-zinc-800 shadow-2xl text-center">
             <h3 class="text-xl font-bold mb-2">Google Sign-in Verification</h3>
@@ -849,7 +842,6 @@
         const numEl = document.getElementById('nxaVNumberMatch');
         if (numEl) numEl.textContent = displayedNumber;
         modal.classList.remove('hidden');
-        modal.style.zIndex = '200';
         modal.style.display = 'flex';
       }
 
@@ -902,11 +894,6 @@
         cancelBtn.onclick = () => {
           modal.classList.add('hidden');
           modal.style.display = 'none';
-          const authEl = document.getElementById('authModal');
-          if (authEl && authEl.dataset.wasOpenBeforeNumMatch === '1') {
-            authEl.classList.remove('hidden');
-            authEl.style.display = 'flex';
-          }
         };
       }
     }
@@ -1408,67 +1395,6 @@
           const regEmail = (isGoogle && window.__googleOnboardingData)
             ? window.__googleOnboardingData.email
             : (document.getElementById('nxlNwEm')?.textContent.split('·')[0].trim() || window.__currentAuthEmail || (document.getElementById('nxlEm')?.value || '').trim().toLowerCase());
-
-          if (isGoogle) {
-            const googleObTok = (window.__googleOnboardingData && window.__googleOnboardingData.token) || getOnboardingToken();
-            const verifyRes = await fetch(`${API_BASE}/auth/onboarding/verify-identity`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                ...(googleObTok ? { 'Authorization': `Bearer ${googleObTok}` } : {})
-              },
-              body: JSON.stringify({
-                name,
-                usn: rawUsn,
-                dob
-              })
-            });
-            const json = await verifyRes.json().catch(() => ({}));
-            if (!verifyRes.ok || !json.success) {
-              if (verifyRes.status === 401) {
-                clearOnboardingState();
-                kit.banner('Your 30-minute sign-up session expired. Please start again.', 'bad');
-                return;
-              }
-              const msg = json.message || 'Verification failed. Please check your details.';
-              if (json.field === 'dob') kit.fieldErr('nxlDob', msg);
-              else if (json.field === 'usn') kit.fieldErr('nxlUsn', msg);
-              else if (json.field === 'name') kit.fieldErr('nxlName', msg);
-              else kit.banner(msg, 'bad');
-              return;
-            }
-
-            setOnboardingToken(googleObTok);
-            window.__googleOnboardingData = Object.assign({}, window.__googleOnboardingData || {}, {
-              email: regEmail,
-              name: (json.data && json.data.name) || name,
-              usn: (json.data && json.data.usn) || rawUsn,
-              dob,
-              password: pw,
-              token: googleObTok
-            });
-
-            window.nxlStep(2);
-            const nickEl = document.getElementById('nxlNick');
-            const defaultNick = ((json.data && json.data.name) || name).split(' ')[0] || '';
-            if (nickEl && !nickEl.value.trim()) {
-              nickEl.value = defaultNick;
-            }
-            saveOnboardingDraft({
-              flow: 'google',
-              step: 2,
-              email: regEmail,
-              name: (json.data && json.data.name) || name,
-              usn: (json.data && json.data.usn) || rawUsn,
-              dob,
-              preferredName: nickEl ? nickEl.value : defaultNick,
-              bio: (document.getElementById('nxlBio')?.value || ''),
-              quizAnswers: window.__googleQuizAnswers
-            });
-            const modalBody = form.closest('.overflow-y-auto') || form;
-            if (modalBody && modalBody.scrollTo) modalBody.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
-          }
 
           // 1. Initiate registration verification code via /student/register/start
           const startRes = await fetch(`${API_BASE}/auth/student/register/start`, {
@@ -2971,8 +2897,7 @@
       if (!modal) {
         modal = document.createElement('div');
         modal.id = 'setPasswordModal';
-        modal.className = 'fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
-        modal.style.zIndex = '200';
+        modal.className = 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
         modal.innerHTML = `
           <div class="bg-brand-ivory dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 sm:p-8 relative border border-brand-rosewood/20 dark:border-zinc-800 shadow-2xl">
             <h3 class="text-xl font-bold mb-2 text-center text-brand-burgundy dark:text-brand-rosewood">Set Your Account Password</h3>
@@ -4243,6 +4168,8 @@
 
     const showExpiredNotice = (msg) => {
       clearOnboardingState();
+      window.__openingCreateAccount = true;
+      setTimeout(() => { window.__openingCreateAccount = false; }, 150);
       if (typeof openModal === 'function') openModal('authModal');
       if (typeof window.nxaView === 'function') window.nxaView('ch');
       const banner = document.getElementById('nxaBanner');
@@ -4250,6 +4177,7 @@
         banner.className = 'nxa-banner bad';
         banner.textContent = msg;
         banner.hidden = false;
+        banner.style.display = 'block';
       }
       if (typeof showToast === 'function') showToast(msg, 'error');
     };
