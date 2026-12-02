@@ -23,6 +23,7 @@ const mongoSanitize = require("express-mongo-sanitize");
 
 const connectDB = require("./config/db");
 const { createCorsOptions } = require("./config/corsOptions");
+const { createStaticOptions } = require("./config/staticOptions");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 
 const authRoutes = require("./routes/authroutes");
@@ -112,16 +113,7 @@ app.get("/health", healthHandler);
 // Serve static frontend assets from frontend/dist or frontend
 const frontendDist = path.join(__dirname, "../frontend/dist");
 const frontendRoot = path.join(__dirname, "../frontend");
-const staticOptions = {
-  maxAge: '1d',
-  setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.html')) {
-      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-    } else if (filePath.match(/\.(js|css|png|jpg|jpeg|gif|ico|svg|woff2?)$/)) {
-      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    }
-  }
-};
+const staticOptions = createStaticOptions();
 if (fs.existsSync(frontendDist)) {
   app.use(express.static(frontendDist, staticOptions));
 } else if (fs.existsSync(frontendRoot)) {
@@ -181,7 +173,7 @@ app.get("*", (req, res, next) => {
     ? path.join(frontendDist, "index.html")
     : path.join(frontendRoot, "index.html");
   if (fs.existsSync(indexPath)) {
-    return res.sendFile(indexPath);
+    return res.sendFile(indexPath, { headers: { "Cache-Control": "no-cache" } });
   }
   next();
 });

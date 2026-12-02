@@ -5,7 +5,14 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
+const http = require("http");
 const vm = require("vm");
+const backendNodeModules = path.resolve(__dirname, "../backend/node_modules");
+if (!module.paths.includes(backendNodeModules)) {
+  module.paths.push(backendNodeModules);
+}
+const express = require("express");
+const { createStaticOptions } = require("../backend/config/staticOptions");
 
 let passed = 0;
 let failed = 0;
@@ -163,6 +170,54 @@ async function main() {
     !capturedFetchUrls.some((u) => u.includes("/notifications")),
     "bridge.js does not call /api/notifications in guest mode without an auth token"
   );
+
+  const httpReq = (port, p, headers = {}) => new Promise((resolve, reject) => {
+    const req = http.get({ host: "127.0.0.1", port, path: p, headers: { Connection: "close", ...headers } }, (res) => {
+      res.resume();
+      res.on("end", () => resolve({ status: res.statusCode, headers: res.headers }));
+    });
+    req.on("error", reject);
+  });
+
+  // --- Step 0.3: Static Cache-Control + ETag Revalidation + vercel.json ---
+  const staticApp = express();
+  staticApp.use(express.static(path.resolve(__dirname, "../frontend"), createStaticOptions()));
+  const staticSrv = await new Promise((resolve) => {
+    const s = http.createServer(staticApp).listen(0, "127.0.0.1", () => resolve(s));
+  });
+  try {
+    const { port } = staticSrv.address();
+    for (const file of ["/index.html", "/js/bridge.js", "/js/authRequests.js"]) {
+      const r = await httpReq(port, file);
+      const cc = r.headers["cache-control"] || "";
+      const etag = r.headers["etag"] || "";
+      assert(r.status === 200 && cc === "no-cache" && !cc.includes("immutable") && Boolean(etag),
+        `HTTP ${file}: Cache-Control is 'no-cache' with ETag (${etag.slice(0, 14)}...)`);
+    }
+    const r1 = await httpReq(port, "/js/bridge.js");
+    const etag = r1.headers["etag"];
+    const r304 = await httpReq(port, "/js/bridge.js", { "If-None-Match": etag });
+    assert(r304.status === 304, "HTTP /js/bridge.js ETag If-None-Match returns 304 Not Modified");
+  } finally {
+    await new Promise((resolve) => staticSrv.close(resolve));
+  }
+
+  const fakeRes = { _h: {}, setHeader(k, v) { this._h[k.toLowerCase()] = v; } };
+  createStaticOptions().setHeaders(fakeRes, "/app/frontend/dist/assets/index-DeadBeef.js");
+  assert(
+    fakeRes._h["cache-control"] === "public, max-age=31536000, immutable",
+    "staticOptions sets immutable ONLY for hashed frontend/dist/assets/* bundles"
+  );
+
+  for (const vjPath of ["../vercel.json", "../frontend/vercel.json"]) {
+    const vj = JSON.parse(fs.readFileSync(path.resolve(__dirname, vjPath), "utf8"));
+    const jsCssRule = (vj.headers || []).find((h) => h.source === "/(js|css)/(.*)");
+    const assetRule = (vj.headers || []).find((h) => h.source === "/assets/(.*)");
+    const jsCssVal = jsCssRule?.headers?.find((h) => h.key === "Cache-Control")?.value;
+    const assetVal = assetRule?.headers?.find((h) => h.key === "Cache-Control")?.value;
+    assert(jsCssVal === "no-cache" && assetVal === "public, max-age=31536000, immutable",
+      `${vjPath} serves /(js|css)/(.*) as no-cache and /assets/(.*) as immutable`);
+  }
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   process.exit(failed > 0 ? 1 : 0);
