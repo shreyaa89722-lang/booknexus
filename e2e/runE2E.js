@@ -848,20 +848,25 @@ async function executeRun(browser, runIndex) {
       });
       assertCond(refRes.status === 200 && refRes.json.data.status === "refunded", "Deposit refunded -> status 'refunded'");
 
-      // Now open browser as Renter and load Dashboard & Transactions
+      // Now log in via UI as Renter and load Dashboard & Transactions
       const ctx = await openNewPage(browser);
       try {
         await gotoReady(ctx.page, BASE_URL + "/");
-        await ctx.page.evaluate(([tok, usr]) => {
-          localStorage.setItem("booknexus_token", tok);
-          localStorage.setItem("currentUser", JSON.stringify(usr));
-        }, [renterTok, renterLogin.json.data]);
-        await gotoReady(ctx.page, BASE_URL + "/");
+        await ctx.page.click("#userAuthBtn");
+        await ctx.page.fill("#nxlEm", seedMeta.completedStudent.email);
+        await ctx.page.click("#nxlEmGo");
+        await ctx.page.waitForSelector("#nxlPw", { state: "visible", timeout: 6000 });
+        await ctx.page.fill("#nxlPw", seedMeta.completedStudent.pass);
+        await ctx.page.click("#nxlPwBtn");
+        await ctx.page.waitForFunction(() => document.getElementById("userAuthLabel")?.textContent?.trim() === "Sign out", null, { timeout: 8000 });
         await ctx.page.evaluate(() => { if (typeof window.switchNav === "function") window.switchNav("dashboard"); });
         await ctx.page.waitForFunction(() => {
           const d = window.bnDashboardData;
-          return d && d.summary && d.summary.depositsReturned > 0;
+          const dash = document.getElementById("viewDashboard");
+          const modal = document.getElementById("authModal");
+          return d && d.summary && d.summary.depositsReturned > 0 && dash && !dash.classList.contains("hidden") && (!modal || modal.classList.contains("hidden"));
         }, null, { timeout: 10000 });
+        await ctx.page.waitForTimeout(300);
         if (takeShot) {
           await ctx.page.screenshot({ path: path.join(ARTIFACTS_DIR, "s09-dashboard.png"), fullPage: false });
         }
