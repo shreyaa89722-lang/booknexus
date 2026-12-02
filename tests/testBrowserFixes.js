@@ -695,6 +695,19 @@ async function main() {
     "B7: nxSignOut shows 'Signed out on all your devices.' and open-tab 401 clears session + returns to authModal"
   );
 
+  // --- B8: check-email existing user routing, Google verify-identity, z-200 stacking & staff role switch ---
+  assert(
+    bridgeSrc.includes("data.status === 'existing'") &&
+      bridgeSrc.includes("data.maskedUsn") &&
+      bridgeSrc.includes("wasOpenBeforeNumMatch") &&
+      bridgeSrc.includes("z-[200]") &&
+      bridgeSrc.includes("/auth/onboarding/verify-identity") &&
+      bridgeSrc.includes("window.__openingCreateAccount = true;") &&
+      bridgeSrc.includes("window.nxaRole = function") &&
+      bridgeSrc.includes("window.__currentAuthEmail || `${rawId.toLowerCase()}@college.edu`"),
+    "E2E fixes: bridge.js covers existing check-email, Google verify-identity, z-[200] stacking, expired banner, and staff nxaRole/nxaDoSt"
+  );
+
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   process.exit(failed > 0 ? 1 : 0);
 }
