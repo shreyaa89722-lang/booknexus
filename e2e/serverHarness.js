@@ -33,15 +33,17 @@ const { MongoMemoryServer } = require("mongodb-memory-server");
 // Force isolated in-memory runtime settings before server.js loads
 process.env.NODE_ENV = "development";
 process.env.ALLOW_LOCAL_DB = "true";
-process.env.PORT = "5055";
-process.env.CLIENT_URL = "http://127.0.0.1:5055,http://localhost:5055";
+process.env.PORT = process.env.E2E_PORT || "5055";
+process.env.CLIENT_URL = `http://127.0.0.1:${process.env.PORT},http://localhost:${process.env.PORT}`;
 process.env.JWT_SECRET = crypto.randomBytes(32).toString("hex");
 process.env.JWT_EXPIRES_IN = "7d";
+process.env.GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "e2e-synthetic-client-id.apps.googleusercontent.com";
 process.env.RESEND_API_KEY = "";
 process.env.RESEND_TEST_RECIPIENT = "";
 process.env.REGISTER_START_MIN_MS = "100";
 process.env.FINE_PER_DAY = "10";
 
+const MAIL_PORT = parseInt(process.env.E2E_MAIL_PORT || "5056", 10);
 const capturedMails = [];
 
 function startMailCaptureServer() {
@@ -60,8 +62,8 @@ function startMailCaptureServer() {
     res.end(JSON.stringify({ success: false, message: "Not found" }));
   });
   return new Promise((resolve) => {
-    mailServer.listen(5056, "127.0.0.1", () => {
-      console.log("Mail capture server listening on http://127.0.0.1:5056/__mail");
+    mailServer.listen(MAIL_PORT, "127.0.0.1", () => {
+      console.log(`Mail capture server listening on http://127.0.0.1:${MAIL_PORT}/__mail`);
       resolve(mailServer);
     });
   });
@@ -153,19 +155,38 @@ async function seedData() {
     availability: "available",
   });
 
-  console.log("=== E2E SEEDED ACCOUNTS (IN-MEMORY ONLY) ===");
+  console.log("=== E2E SEEDED ACCOUNTS (IN-MEMORY ONLY, CREDENTIALS MASKED) ===");
   console.log(`Roster 1: rohan.e2e@univ.edu / 4MC23CS101 / 2004-03-10 / Rohan Sharma`);
   console.log(`Roster 2: meera.e2e@univ.edu / 4MC23CS102 / 2004-07-22 / Meera Nair`);
   console.log(`Roster 3: kabir.e2e@univ.edu / 4MC23CS103 / 2004-11-05 / Kabir Patel`);
-  console.log(`Completed Student: ${completedStudent.email} / ${completedStudent.usn} / pass=${studentPass}`);
-  console.log(`P2P Owner Student: ${p2pOwner.email} / ${p2pOwner.usn} / pass=${studentPass}`);
-  console.log(`Librarian: ${librarian.email} / ID=${librarian.librarianId} / pass=${libPass}`);
-  console.log(`Admin: ${admin.email} / ID=${admin.adminId} / pass=${adminPass}`);
+  console.log(`Completed Student: ${completedStudent.email} / ${completedStudent.usn} / pass=***`);
+  console.log(`P2P Owner Student: ${p2pOwner.email} / ${p2pOwner.usn} / pass=***`);
+  console.log(`Librarian: ${librarian.email} / ID=${librarian.librarianId} / pass=***`);
+  console.log(`Admin: ${admin.email} / ID=${admin.adminId} / pass=***`);
   console.log(`Library Book ID: ${libBook._id} | P2P Book ID: ${p2pBook._id}`);
+
+  if (process.env.E2E_SEED_META_FILE) {
+    fs.writeFileSync(
+      process.env.E2E_SEED_META_FILE,
+      JSON.stringify({
+        roster: [
+          { name: r1.name, email: r1.email, usn: r1.usn, dob: r1.dob },
+          { name: r2.name, email: r2.email, usn: r2.usn, dob: r2.dob },
+          { name: r3.name, email: r3.email, usn: r3.usn, dob: r3.dob },
+        ],
+        completedStudent: { id: String(completedStudent._id), email: completedStudent.email, usn: completedStudent.usn, dob: completedStudent.dob, pass: studentPass },
+        p2pOwner: { id: String(p2pOwner._id), email: p2pOwner.email, usn: p2pOwner.usn, dob: p2pOwner.dob, pass: studentPass },
+        librarian: { id: String(librarian._id), email: librarian.email, librarianId: librarian.librarianId, pass: libPass },
+        admin: { id: String(admin._id), email: admin.email, adminId: admin.adminId, pass: adminPass },
+        books: { libraryBookId: String(libBook._id), p2pBookId: String(p2pBook._id) },
+      }),
+      "utf8"
+    );
+  }
 }
 
 async function main() {
-  const mongod = await MongoMemoryServer.create();
+  const mongod = await MongoMemoryServer.create({ instance: { launchTimeout: 30000 } });
   const memUri = mongod.getUri();
   process.env.MONGO_URI = memUri;
 
@@ -174,7 +195,27 @@ async function main() {
   const activeUriFile = path.join(backendDir, "config/.active_mongo_uri");
   fs.writeFileSync(activeUriFile, memUri, "utf8");
 
-  await startMailCaptureServer();
+  const mailServer = await startMailCaptureServer();
+
+  // Stub Google OAuth2Client verification ONLY inside harness (never in repo backend)
+  const { OAuth2Client } = require(path.join(backendDir, "node_modules/google-auth-library"));
+  OAuth2Client.prototype.verifyIdToken = async function ({ idToken, audience }) {
+    const raw = String(idToken || "");
+    if (!raw.startsWith("E2E-ID-TOKEN:")) {
+      throw new Error("Invalid E2E Google ID token");
+    }
+    const parsed = JSON.parse(Buffer.from(raw.slice("E2E-ID-TOKEN:".length), "base64").toString("utf8"));
+    return {
+      getPayload: () => ({
+        iss: "https://accounts.google.com",
+        aud: audience || process.env.GOOGLE_CLIENT_ID,
+        email: parsed.email,
+        email_verified: parsed.email_verified !== false,
+        sub: parsed.sub || ("e2e-sub-" + parsed.email),
+        name: parsed.name || "E2E Student",
+      }),
+    };
+  };
 
   // Patch emailService in-process before server.js imports routes/controllers
   const emailService = require(path.join(backendDir, "services/emailService"));
@@ -194,12 +235,15 @@ async function main() {
   };
 
   // Force express app.listen inside unmodified server.js to bind 127.0.0.1 instead of 0.0.0.0
+  let httpServer = null;
   const origListen = express.application.listen;
   express.application.listen = function (port, hostOrCb, cb) {
     if (typeof hostOrCb === "string") {
-      return origListen.call(this, port, "127.0.0.1", cb);
+      httpServer = origListen.call(this, port, "127.0.0.1", cb);
+    } else {
+      httpServer = origListen.call(this, port, "127.0.0.1", hostOrCb);
     }
-    return origListen.call(this, port, "127.0.0.1", hostOrCb);
+    return httpServer;
   };
 
   require(path.join(backendDir, "server.js"));
@@ -216,7 +260,20 @@ async function main() {
 
   console.log(`HARNESS_DB_READY host=${mongoose.connection.host} db=${mongoose.connection.name} port=${process.env.PORT}`);
   await seedData();
-  console.log("E2E_HARNESS_READY http://127.0.0.1:5055");
+  console.log(`E2E_HARNESS_READY http://127.0.0.1:${process.env.PORT}`);
+
+  let shuttingDown = false;
+  async function shutdown() {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    try { if (httpServer) await new Promise((r) => httpServer.close(r)); } catch (e) {}
+    try { if (mailServer) await new Promise((r) => mailServer.close(r)); } catch (e) {}
+    try { await mongoose.disconnect(); } catch (e) {}
+    try { await mongod.stop(); } catch (e) {}
+    process.exit(0);
+  }
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
 }
 
 main().catch((err) => {
