@@ -228,6 +228,16 @@ async function openNewPage(browser, { viewport = { width: 1366, height: 860 }, g
   return { context, page, consoleErrors, pageErrors, notificationRequestsInGuest };
 }
 
+async function gotoReady(page, url = BASE_URL + "/") {
+  const resp = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 25000 });
+  await page.waitForFunction(
+    () => Boolean(window.__bridgeLoaded && typeof window.switchNav === "function" && typeof window.nxlEmail === "function"),
+    null,
+    { timeout: 15000 }
+  );
+  return resp;
+}
+
 async function runScenario(name, fn, results) {
   const t0 = Date.now();
   try {
@@ -262,7 +272,7 @@ async function executeRun(browser, runIndex) {
     await runScenario("Scenario 1: Guest homepage, empty identity, lazy paginated catalog & covers", async () => {
       const { context, page, pageErrors, notificationRequestsInGuest } = await openNewPage(browser);
       try {
-        const resp = await page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded", timeout: 25000 });
+        const resp = await gotoReady(page, BASE_URL + "/");
         assertCond(resp.status() === 200, "Homepage HTTP 200");
         assertCond(resp.headers()["cache-control"] === "no-cache", "Homepage Cache-Control is no-cache");
 
@@ -276,12 +286,11 @@ async function executeRun(browser, runIndex) {
         assertCond(state.hasApiLookup, "Google Books / OpenLibrary cover lookup preserved");
         assertCond(notificationRequestsInGuest.length === 0, "Zero unauthenticated /api/notifications requests in guest mode");
 
-        // Click Explore Free Library
-        const exploreBtn = page.locator("button:has-text('Explore Free Library')").first();
-        if (await exploreBtn.count()) await exploreBtn.click();
-        await page.waitForSelector("#bookGrid .cx-card, #bookGrid > div", { timeout: 10000 });
-        const cardCount = await page.locator("#bookGrid .cx-card, #bookGrid > div[onclick^='openBookDetail']").count();
-        assertCond(cardCount > 0 && cardCount <= 40, `Catalog paginated smoothly (rendered ${cardCount} cards)`);
+        // Click Explore Free Library (wait until viewBrowse is visible)
+        await page.locator("button:has-text('Explore Free Library')").first().click();
+        await page.waitForSelector("#viewBrowse:not(.hidden) #bookGrid .cx-card", { state: "visible", timeout: 10000 });
+        const cardCount = await page.locator("#bookGrid .cx-card").count();
+        assertCond(cardCount > 0 && cardCount <= 36, `Catalog paginated smoothly (rendered ${cardCount} cards)`);
         if (takeShot) {
           await page.screenshot({ path: path.join(ARTIFACTS_DIR, "s01-catalog-desktop.png"), fullPage: false });
         }
@@ -296,7 +305,7 @@ async function executeRun(browser, runIndex) {
     await runScenario("Scenario 2: Student sign-up Step 1, non-roster rejection & mail-captured OTP", async () => {
       const { context, page } = await openNewPage(browser, { viewport: { width: 390, height: 844 } });
       try {
-        await page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded" });
+        await gotoReady(page, BASE_URL + "/");
 
         // First test non-roster email rejection on Step 1
         await page.click("#userAuthBtn");
@@ -325,7 +334,7 @@ async function executeRun(browser, runIndex) {
     await runScenario("Scenario 3: Mobile 390x844 sign-up, B1 quiz refresh resume, B2 XSS 400 & completion", async () => {
       const { context, page, pageErrors } = await openNewPage(browser, { viewport: { width: 390, height: 844 } });
       try {
-        await page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded" });
+        await gotoReady(page, BASE_URL + "/");
         await page.click("#userAuthBtn");
         await page.fill("#nxlEm", "rohan.e2e@univ.edu");
         await page.click("#nxlEmGo");
@@ -415,7 +424,7 @@ async function executeRun(browser, runIndex) {
     await runScenario("Scenario 4: Wrong password, forgot password OTP reset, new password login & logout toast", async () => {
       const { context, page } = await openNewPage(browser);
       try {
-        await page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded" });
+        await gotoReady(page, BASE_URL + "/");
         await page.click("#userAuthBtn");
         await page.fill("#nxlEm", seedMeta.completedStudent.email);
         await page.click("#nxlEmGo");
@@ -476,7 +485,7 @@ async function executeRun(browser, runIndex) {
       const gTokMeera = makeGoogleIdToken({ email: "meera.e2e@univ.edu", name: "Meera Nair", sub: "e2e-sub-meera" });
       const { context, page } = await openNewPage(browser, { googleToken: gTokMeera });
       try {
-        await page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded" });
+        await gotoReady(page, BASE_URL + "/");
         await page.click("#userAuthBtn");
         await page.waitForSelector("#nxaVCh button.nxa-soc", { state: "visible", timeout: 6000 });
         await page.click("#nxaVCh button.nxa-soc");
@@ -565,7 +574,7 @@ async function executeRun(browser, runIndex) {
       // Librarian login
       let ctx = await openNewPage(browser);
       try {
-        await ctx.page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded" });
+        await gotoReady(ctx.page, BASE_URL + "/");
         await ctx.page.click("#userAuthBtn");
         await ctx.page.click("#nxa .nxa-seg button[data-r='librarian']");
         await ctx.page.fill("#stId", seedMeta.librarian.librarianId);
@@ -579,7 +588,7 @@ async function executeRun(browser, runIndex) {
       // Admin login + create LIB-002 -> #set-password flow
       ctx = await openNewPage(browser);
       try {
-        await ctx.page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded" });
+        await gotoReady(ctx.page, BASE_URL + "/");
         await ctx.page.click("#userAuthBtn");
         await ctx.page.click("#nxa .nxa-seg button[data-r='admin']");
         await ctx.page.fill("#stId", seedMeta.admin.adminId);
@@ -605,7 +614,7 @@ async function executeRun(browser, runIndex) {
         await ctx.page.waitForSelector("#setPwSuccess:not(.hidden)", { timeout: 8000 });
 
         // Log in as LIB-002
-        await ctx.page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded" });
+        await gotoReady(ctx.page, BASE_URL + "/");
         await ctx.page.click("#userAuthBtn");
         await ctx.page.click("#nxa .nxa-seg button[data-r='librarian']");
         await ctx.page.fill("#stId", "LIB-002");
@@ -628,7 +637,7 @@ async function executeRun(browser, runIndex) {
 
       const tab1 = await openNewPage(browser);
       try {
-        await tab1.page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded" });
+        await gotoReady(tab1.page, BASE_URL + "/");
         await tab1.page.click("#userAuthBtn");
         await tab1.page.fill("#nxlEm", seedMeta.completedStudent.email);
         await tab1.page.click("#nxlEmGo");
@@ -684,7 +693,7 @@ async function executeRun(browser, runIndex) {
     await runScenario("Scenario 8: Notification scoping ignores ?email spoofing & safe preview rendering", async () => {
       const ctx = await openNewPage(browser);
       try {
-        await ctx.page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded" });
+        await gotoReady(ctx.page, BASE_URL + "/");
         await ctx.page.click("#userAuthBtn");
         await ctx.page.fill("#nxlEm", seedMeta.p2pOwner.email);
         await ctx.page.click("#nxlEmGo");
@@ -802,12 +811,12 @@ async function executeRun(browser, runIndex) {
       // Now open browser as Renter and load Dashboard & Transactions
       const ctx = await openNewPage(browser);
       try {
-        await ctx.page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded" });
+        await gotoReady(ctx.page, BASE_URL + "/");
         await ctx.page.evaluate(([tok, usr]) => {
           localStorage.setItem("booknexus_token", tok);
           localStorage.setItem("currentUser", JSON.stringify(usr));
         }, [renterTok, renterLogin.json.data]);
-        await ctx.page.reload({ waitUntil: "domcontentloaded" });
+        await gotoReady(ctx.page, BASE_URL + "/");
         await ctx.page.evaluate(() => { if (typeof window.switchNav === "function") window.switchNav("dashboard"); });
         await ctx.page.waitForFunction(() => {
           const d = window.bnDashboardData;
@@ -833,7 +842,7 @@ async function executeRun(browser, runIndex) {
     await runScenario("Scenario 14: Rate-limit 429 lockout LAST in dedicated server instance", async () => {
       const { context, page } = await openNewPage(browser);
       try {
-        await page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded" });
+        await gotoReady(page, BASE_URL + "/");
         await page.click("#userAuthBtn");
         await page.fill("#nxlEm", srv3.seedMeta.completedStudent.email);
         await page.click("#nxlEmGo");
