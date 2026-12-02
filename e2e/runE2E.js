@@ -735,8 +735,35 @@ async function executeRun(browser, runIndex) {
         method: "POST",
         body: { email: "kabir.e2e@univ.edu", usn: seedMeta.p2pOwner.usn },
       });
-      assertCond(dupStart.status >= 400, "Claiming another student's USN blocked");
-      return `Blocked with HTTP ${dupStart.status}`;
+      assertCond(dupStart.status === 200, `Register start returns generic 200 anti-enumeration (${dupStart.status})`);
+      const kabirMails = await fetchJson(`${MAIL_URL}/__mail`);
+      const leakedOtp = (kabirMails.json?.mails || []).some((m) => String(m.to).toLowerCase() === "kabir.e2e@univ.edu");
+      assertCond(!leakedOtp, "Zero OTP dispatched when USN belongs to another student");
+
+      const checkClaimed = await fetchJson(`${BASE_URL}/api/auth/check-email`, {
+        method: "POST",
+        body: { email: seedMeta.p2pOwner.email },
+      });
+      assertCond(checkClaimed.status === 200 && checkClaimed.json?.status === "existing", "Already-claimed roster row stays marked existing");
+
+      const gTokKabir = makeGoogleIdToken({ email: "kabir.e2e@univ.edu", name: "Kabir Patel", sub: "e2e-sub-kabir" });
+      const gRes = await fetchJson(`${BASE_URL}/api/auth/student/google`, {
+        method: "POST",
+        body: { credential: gTokKabir },
+      });
+      assertCond(gRes.status === 200 && gRes.json?.challengeId, "Google challenge issued for Kabir");
+      const cRes = await fetchJson(`${BASE_URL}/api/auth/student/google/confirm-number`, {
+        method: "POST",
+        body: { challengeId: gRes.json.challengeId, secret: gRes.json.secret, selectedNumber: gRes.json.displayedNumber },
+      });
+      assertCond(cRes.status === 200 && cRes.json?.token, "Google challenge confirmed for Kabir");
+      const idDup = await fetchJson(`${BASE_URL}/api/auth/onboarding/verify-identity`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${cRes.json.token}` },
+        body: { name: "Kabir Patel", usn: seedMeta.p2pOwner.usn, dob: "2004-11-05" },
+      });
+      assertCond(idDup.status === 400 || idDup.status === 409, `Onboarding verify-identity rejected claimed USN (${idDup.status})`);
+      return `Anti-enum start 200 (0 OTP) + claimed check 'existing' + verify-identity HTTP ${idDup.status}`;
     }, results);
 
     // 9. End-to-End Rental, Approval, Payment UTR, Verify, Receive OTP, Return, Refund & Analytics Dashboard
