@@ -602,6 +602,24 @@ async function main() {
     "B2: AuthRequests.escapeHtml / window.nxEscapeHtml escapes HTML meta-characters and frontend sinks apply escaping/sanitization"
   );
 
+  // --- B5: routeTable.js per-method guards & dynamic retired route detection ---
+  const { generateRouteTable } = require("../backend/scripts/routeTable");
+  const rt = await generateRouteTable();
+  const getBooksRow = rt.rows.find((r) => r.method === "GET" && r.path === "/api/books");
+  const postBooksRow = rt.rows.find((r) => r.method === "POST" && r.path === "/api/books");
+  const retiredGoogleRow = rt.rows.find((r) => r.method === "POST" && r.path === "/api/auth/google");
+  const retiredRegRow = rt.rows.find((r) => r.method === "POST" && r.path === "/api/auth/register");
+  assert(
+    rt.flaggedCount === 0 &&
+      getBooksRow?.guards.length === 0 &&
+      getBooksRow?.status === "PUBLIC" &&
+      postBooksRow?.guards.includes("protect") &&
+      postBooksRow?.guards.includes("authorize") &&
+      retiredGoogleRow?.status === "RETIRED (410)" &&
+      retiredRegRow?.status === "RETIRED (403)",
+    "B5: routeTable.js reports GET /api/books as PUBLIC (none), POST /api/books as protect+authorize, and probes retired routes dynamically"
+  );
+
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   process.exit(failed > 0 ? 1 : 0);
 }
