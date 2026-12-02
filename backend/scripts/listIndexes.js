@@ -1,11 +1,10 @@
 /**
  * listIndexes.js - Read-only inspection of MongoDB indexes
- * Lists indexes for: users, collegestudents, otpratelimits, onetimecodes, googlechallenges
+ * Lists indexes for core auth, notification, catalog, rental, transaction, and audit collections.
  *
  * SAFETY:
  * - Read-only (never creates, drops, or syncs indexes).
- * - Uses MONGO_URI / ATLAS_MONGO_URI from environment.
- * - Prints host and database name only; never prints credentials.
+ * - Uses MONGO_URI strictly from environment (never prints credentials).
  */
 
 const path = require("path");
@@ -23,6 +22,11 @@ const TARGET_COLLECTIONS = [
     "otpratelimits",
     "onetimecodes",
     "googlechallenges",
+    "notifications",
+    "books",
+    "rentals",
+    "transactions",
+    "auditlogs",
 ];
 
 async function run() {
@@ -62,6 +66,7 @@ async function run() {
             const flags = [];
             if (idx.unique) flags.push("UNIQUE");
             if (idx.sparse) flags.push("SPARSE");
+            if (idx.partialFilterExpression) flags.push(`PARTIAL(${JSON.stringify(idx.partialFilterExpression)})`);
             if (idx.expireAfterSeconds !== undefined) flags.push(`TTL(${idx.expireAfterSeconds}s)`);
             const flagStr = flags.length > 0 ? ` [${flags.join(", ")}]` : "";
             console.log(`  - ${idx.name}: { ${keyStr} }${flagStr}`);
