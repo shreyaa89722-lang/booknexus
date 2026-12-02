@@ -410,6 +410,58 @@ async function main() {
     await mongo.stop();
   }
 
+  // --- B1: Onboarding token stored in sessionStorage only & auto-resumes via /onboarding/status ---
+  assert(
+    bridgeSrc.includes('sessionStorage.setItem(ONBOARDING_TOKEN_KEY') &&
+      !bridgeSrc.includes('localStorage.setItem(ONBOARDING_TOKEN_KEY') &&
+      !bridgeSrc.includes("localStorage.getItem('booknexus_onboarding_token')") &&
+      bridgeSrc.includes('/auth/onboarding/status') &&
+      bridgeSrc.includes('Your 30-minute sign-up session expired. Please start again.'),
+    "B1: onboardingToken uses sessionStorage only, resumes via /onboarding/status, and handles 401 expiry cleanly"
+  );
+
+  let resumeCalledUrl = "";
+  const b1El = { value: "", textContent: "", hidden: true, style: {}, dataset: {}, classList: { add: noop2, remove: noop2, contains: () => false, toggle: noop2 }, setAttribute: noop2, getAttribute: () => null, removeAttribute: noop2, addEventListener: noop2, querySelector: () => null, querySelectorAll: () => [], closest: () => null, appendChild: noop2, insertBefore: noop2, insertAdjacentHTML: noop2 };
+  const b1Els = { nxlNick: { ...b1El }, nxlBio: { ...b1El }, nxlNwEm: { ...b1El }, nxaBanner: { ...b1El } };
+  const b1Win = {
+    document: {
+      readyState: "complete", body: { ...b1El }, head: { ...b1El }, documentElement: { ...b1El },
+      getElementById: (id) => b1Els[id] || null, querySelector: () => null, querySelectorAll: () => [],
+      createElement: () => ({ ...b1El }), addEventListener: noop2,
+    },
+    location: { protocol: "http:", hostname: "localhost", port: "5055", origin: "http://localhost:5055", pathname: "/", search: "", hash: "" },
+    localStorage: { _s: {}, getItem(k) { return this._s[k] || null; }, setItem(k, v) { this._s[k] = String(v); }, removeItem(k) { delete this._s[k]; }, clear() { this._s = {}; } },
+    sessionStorage: {
+      _s: {
+        booknexus_onboarding_token: "header." + Buffer.from(JSON.stringify({ purpose: "onboarding", exp: Math.floor(Date.now() / 1000) + 1200 })).toString("base64") + ".sig",
+        booknexus_onboarding_draft: JSON.stringify({ flow: "email", step: 2, preferredName: "Alex", bio: "CS reader", quizAnswers: { 0: ["b"], 1: ["c"], 2: ["a"], 3: ["e"], 4: ["c"], 5: ["b"] } })
+      },
+      getItem(k) { return this._s[k] || null; }, setItem(k, v) { this._s[k] = String(v); }, removeItem(k) { delete this._s[k]; }, clear() { this._s = {}; }
+    },
+    navigator: {}, history: { replaceState: noop2 },
+    fetch: async (url) => {
+      const u = String(url);
+      if (u.includes("/onboarding/status")) {
+        resumeCalledUrl = u;
+        return { ok: true, status: 200, json: async () => ({ success: true, data: { email: "alex@college.edu", name: "Alex", usn: "CS2026-201", dob: "2004-01-01" } }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ success: true, data: [] }) };
+    },
+    setTimeout: () => 0, clearTimeout: noop2, setInterval: () => 0, clearInterval: noop2, addEventListener: noop2,
+    console: { log: noop2, warn: noop2, error: noop2 },
+  };
+  b1Win.window = b1Win;
+  b1Win.atob = (s) => Buffer.from(s, "base64").toString("binary");
+  vm.runInContext(bridgeSrc, vm.createContext(b1Win));
+  await new Promise((r) => setTimeout(r, 20));
+  assert(
+    resumeCalledUrl.includes("/api/auth/onboarding/status") &&
+      b1Els.nxlNick.value === "Alex" &&
+      b1Els.nxlBio.value === "CS reader" &&
+      b1Win.__googleQuizAnswers?.[0]?.[0] === "b",
+    "B1: runtime reload resumes quiz from /onboarding/status and restores nick, bio, and quiz answers"
+  );
+
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   process.exit(failed > 0 ? 1 : 0);
 }

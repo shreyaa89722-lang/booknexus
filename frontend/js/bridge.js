@@ -12,6 +12,59 @@
   const staticDevPorts = new Set(["5500", "5501", "5173", "4173"]);
   const API_BASE = window.API_BASE || (isFile ? "http://localhost:5000/api" : (isLocal && staticDevPorts.has(window.location.port) ? "http://localhost:5000/api" : "/api"));
   let authToken = localStorage.getItem("booknexus_token") || "";
+  const ONBOARDING_TOKEN_KEY = "booknexus_onboarding_token";
+  const ONBOARDING_DRAFT_KEY = "booknexus_onboarding_draft";
+
+  function setOnboardingToken(token) {
+    const val = String(token || "").trim();
+    window.__onboardingToken = val;
+    try {
+      if (val) sessionStorage.setItem(ONBOARDING_TOKEN_KEY, val);
+      else sessionStorage.removeItem(ONBOARDING_TOKEN_KEY);
+      localStorage.removeItem(ONBOARDING_TOKEN_KEY);
+    } catch (e) { }
+  }
+
+  function getOnboardingToken() {
+    try {
+      return window.__onboardingToken || sessionStorage.getItem(ONBOARDING_TOKEN_KEY) || "";
+    } catch (e) {
+      return window.__onboardingToken || "";
+    }
+  }
+
+  function saveOnboardingDraft(partial) {
+    try {
+      const existing = JSON.parse(sessionStorage.getItem(ONBOARDING_DRAFT_KEY) || "{}") || {};
+      sessionStorage.setItem(ONBOARDING_DRAFT_KEY, JSON.stringify(Object.assign({}, existing, partial)));
+    } catch (e) { }
+  }
+
+  function getOnboardingDraft() {
+    try {
+      return JSON.parse(sessionStorage.getItem(ONBOARDING_DRAFT_KEY) || "null");
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function clearOnboardingState() {
+    setOnboardingToken("");
+    window.__googleOnboardingData = null;
+    window.__emailRegistrationData = null;
+    try { sessionStorage.removeItem(ONBOARDING_DRAFT_KEY); } catch (e) { }
+  }
+
+  function decodeJwtPayloadClient(token) {
+    try {
+      const parts = String(token || "").split(".");
+      if (parts.length !== 3) return null;
+      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(atob(b64));
+    } catch (e) {
+      return null;
+    }
+  }
 
   // Roster and student identity come strictly from the backend API.
   const REAL_STUDENTS = [];
@@ -425,6 +478,7 @@
             current.push(opt);
           }
           window.__googleQuizAnswers[qi] = current;
+          saveOnboardingDraft({ quizAnswers: window.__googleQuizAnswers });
           renderReadingQuizOnPage3();
         };
       });
@@ -538,7 +592,7 @@
     }
     window.openGoogleStudentOnboarding = openGoogleStudentOnboarding;
 
-    // Step switching helper
+      // Step switching helper
     window.nxlStep = function (n) {
       const s1 = document.getElementById('nxlS1');
       const s2 = document.getElementById('nxlS2');
@@ -550,6 +604,9 @@
       const sub = document.getElementById('nxaSub');
       const btn = document.getElementById('nxlNwBtn');
 
+      if (getOnboardingToken()) {
+        saveOnboardingDraft({ step: n });
+      }
       if (n === 1) {
         if (s1) s1.hidden = false;
         if (s2) s2.hidden = true;
@@ -574,7 +631,7 @@
 
     const origNxlBack = window.nxlBack;
     window.nxlBack = function () {
-      window.__googleOnboardingData = null;
+      clearOnboardingState();
       const nxa = document.getElementById('nxa');
       if (nxa) nxa.classList.remove('nx-roles');
       if (typeof origNxlBack === 'function') {
@@ -607,8 +664,16 @@
       // If new student or incomplete profile -> launch PAGE 2 (Student Details)
       if (data.needsOnboarding || u.registrationCompleted === false || u.quizCompleted === false) {
         if (token) {
-          authToken = token;
-          localStorage.setItem('booknexus_token', token);
+          setOnboardingToken(token);
+          saveOnboardingDraft({
+            flow: 'google',
+            step: 1,
+            email: u.email,
+            name: u.name,
+            usn: u.usn || '',
+            dob: u.dob || '',
+            googleId: u.googleId || ''
+          });
         }
         openGoogleStudentOnboarding(u);
         return;
@@ -1113,7 +1178,7 @@
 
       // 4. Clear session and return to guest homepage
       authToken = null;
-      window.__googleOnboardingData = null;
+      clearOnboardingState();
       localStorage.removeItem('booknexus_token');
       localStorage.removeItem('bookhive_token');
       localStorage.removeItem('currentUser');
@@ -1313,8 +1378,9 @@
             return;
           }
 
-          // Save registration state
+          // Save registration state in sessionStorage (survives reload until completion or 30-min expiry)
           const onboardingToken = json.data?.token || json.onboardingToken;
+          setOnboardingToken(onboardingToken);
           window.__emailRegistrationData = {
             email: regEmail,
             name,
@@ -1326,9 +1392,21 @@
           // Advance to Step 2 – About You
           window.nxlStep(2);
           const nickEl = document.getElementById('nxlNick');
+          const defaultNick = (json.data?.name || name).split(' ')[0] || '';
           if (nickEl && !nickEl.value.trim()) {
-            nickEl.value = (json.data?.name || name).split(' ')[0] || '';
+            nickEl.value = defaultNick;
           }
+          saveOnboardingDraft({
+            flow: 'email',
+            step: 2,
+            email: regEmail,
+            name,
+            usn: rawUsn,
+            dob,
+            preferredName: nickEl ? nickEl.value : defaultNick,
+            bio: (document.getElementById('nxlBio')?.value || ''),
+            quizAnswers: window.__googleQuizAnswers
+          });
           const modalBody = form.closest('.overflow-y-auto') || form;
           if (modalBody && modalBody.scrollTo) modalBody.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (err) {
@@ -1400,8 +1478,9 @@
 
       try {
         const headers = { 'Content-Type': 'application/json' };
-        if (regData.token) {
-          headers['Authorization'] = `Bearer ${regData.token}`;
+        const obTok = regData.token || getOnboardingToken();
+        if (obTok) {
+          headers['Authorization'] = `Bearer ${obTok}`;
         }
 
         let res = await fetch(targetEndpoint, {
@@ -1413,11 +1492,19 @@
         let data = await res.json().catch(() => ({}));
 
         if (!res.ok || !data.success) {
-          const errorMsg = data.message || `Registration failed (HTTP ${res.status}).`;
           if (subBtn) {
             subBtn.disabled = false;
             subBtn.textContent = 'Submit / Continue';
           }
+          if (res.status === 401) {
+            clearOnboardingState();
+            const expMsg = 'Your 30-minute sign-up session expired. Please start again.';
+            if (typeof window.nxaView === 'function') window.nxaView('ch');
+            kit.banner(expMsg, 'bad');
+            if (typeof showToast === 'function') showToast(expMsg, 'error');
+            return;
+          }
+          const errorMsg = data.message || `Registration failed (HTTP ${res.status}).`;
           if (data.message && (data.message.toLowerCase().includes('date of birth') || data.message.toLowerCase().includes('dob') || data.message.toLowerCase().includes('birth'))) {
             window.nxlStep(1);
             kit.fieldErr('nxlDob', data.message);
@@ -1475,7 +1562,7 @@
         }
         document.body.classList.remove('nx-guest');
 
-        window.__googleOnboardingData = null;
+        clearOnboardingState();
 
         if (typeof setUserRole === 'function') setUserRole('student');
         if (typeof switchNav === 'function') switchNav('home');
@@ -2265,6 +2352,7 @@
           btn.innerHTML = `<span class="w-4 h-4 rounded-full border border-current flex items-center justify-center text-[10px] shrink-0 ${isSelected ? 'bg-brand-rosewood text-white' : ''}">${opt.key.toUpperCase()}</span><span class="truncate">${opt.text}</span>`;
           btn.onclick = () => {
             answerStore[idx] = opt.key;
+            saveOnboardingDraft({ obQuizAnswers: window.__obQuizAnswers, suQuizAnswers: window.__suQuizAnswers });
             const errEl = document.getElementById(errorId);
             if (errEl) errEl.hidden = true;
             renderInteractiveQuiz(containerId, progressId, errorId, answerStore);
@@ -2353,7 +2441,8 @@
           return;
         } else if (json.needsOnboarding) {
           // Incomplete student account -> redirect to complete onboarding
-          window.__onboardingToken = json.data?.token || '';
+          setOnboardingToken(json.data?.token || '');
+          saveOnboardingDraft({ flow: 'onboard', usn });
           if (document.getElementById('obUsn')) document.getElementById('obUsn').value = usn;
           if (typeof window.nxaView === 'function') window.nxaView('onboard');
           if (typeof showToast === 'function') showToast('Please complete student onboarding and reading quiz.', 'info');
@@ -2499,6 +2588,7 @@
         }
 
         const onboardingToken = verifyJson.data?.token || verifyJson.onboardingToken;
+        setOnboardingToken(onboardingToken);
 
         // 4. Complete registration via /register-step2
         const defaultQuiz = { 0: ["a"], 1: ["a"], 2: ["a"], 3: ["a"], 4: ["a"], 5: ["a"] };
@@ -2517,6 +2607,7 @@
         const json = await step2Res.json().catch(() => ({}));
 
         if (json.success && json.data) {
+          clearOnboardingState();
           const studentData = json.data.user || json.data;
           authToken = json.data.token || '';
           localStorage.setItem('booknexus_token', authToken);
@@ -2589,11 +2680,11 @@
         return;
       }
 
-      const token = window.__onboardingToken || localStorage.getItem('booknexus_onboarding_token') || authToken;
+      const token = getOnboardingToken() || authToken;
       if (!token) {
         if (banner) {
           banner.className = 'nxa-banner bad';
-          banner.textContent = 'Session expired. Please sign in with Google again.';
+          banner.textContent = 'Your 30-minute sign-up session expired. Please start again.';
           banner.hidden = false;
         }
         return;
@@ -2622,6 +2713,7 @@
         const json = await res.json();
 
         if (json.success && json.data) {
+          clearOnboardingState();
           const studentData = json.data.user || json.data;
           authToken = json.data.token || token;
           localStorage.setItem('booknexus_token', authToken);
@@ -3976,20 +4068,132 @@
     }, 600);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      setupRealData();
-      hookAuth();
-      hookRentalBlockchain();
-      hookEmailNotifications();
-      initCampusPaymentSystem();
-      if (typeof window.initGoogleAuth === 'function') window.initGoogleAuth();
-      if (typeof window.updateNavProfile === 'function') window.updateNavProfile();
-      if (typeof renderHomeHero === 'function') renderHomeHero();
-      if (typeof renderHomeShelf === 'function') renderHomeShelf();
-      if (typeof gxRender === 'function') gxRender();
+  function bindOnboardingDraftInputs() {
+    ['nxlNick', 'nxlBio', 'nxlName', 'nxlUsn', 'nxlDob'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el || el.dataset.obDraftBound) return;
+      el.dataset.obDraftBound = '1';
+      el.addEventListener('input', () => {
+        if (!getOnboardingToken()) return;
+        const fieldMap = {
+          nxlNick: 'preferredName',
+          nxlBio: 'bio',
+          nxlName: 'name',
+          nxlUsn: 'usn',
+          nxlDob: 'dob',
+        };
+        saveOnboardingDraft({ [fieldMap[id]]: el.value });
+      });
     });
-  } else {
+  }
+
+  async function resumeOnboardingIfPending() {
+    bindOnboardingDraftInputs();
+    const obTok = getOnboardingToken();
+    if (!obTok) return;
+    if (localStorage.getItem('booknexus_token')) {
+      clearOnboardingState();
+      return;
+    }
+
+    const showExpiredNotice = (msg) => {
+      clearOnboardingState();
+      if (typeof openModal === 'function') openModal('authModal');
+      if (typeof window.nxaView === 'function') window.nxaView('ch');
+      const banner = document.getElementById('nxaBanner');
+      if (banner) {
+        banner.className = 'nxa-banner bad';
+        banner.textContent = msg;
+        banner.hidden = false;
+      }
+      if (typeof showToast === 'function') showToast(msg, 'error');
+    };
+
+    const payload = decodeJwtPayloadClient(obTok);
+    if (payload && payload.exp && Date.now() >= payload.exp * 1000) {
+      showExpiredNotice('Your 30-minute sign-up session expired. Please start again.');
+      return;
+    }
+
+    const draft = getOnboardingDraft() || {};
+    if (draft.quizAnswers) window.__googleQuizAnswers = draft.quizAnswers;
+    if (draft.obQuizAnswers) window.__obQuizAnswers = draft.obQuizAnswers;
+    if (draft.suQuizAnswers) window.__suQuizAnswers = draft.suQuizAnswers;
+
+    if (payload && payload.purpose === 'google_onboarding') {
+      if (typeof openGoogleStudentOnboarding === 'function') {
+        openGoogleStudentOnboarding({
+          email: draft.email || payload.email || '',
+          name: draft.name || payload.name || '',
+          googleId: draft.googleId || payload.googleId || '',
+          usn: draft.usn || '',
+          dob: draft.dob || '',
+          token: obTok
+        });
+        if (draft.step === 2 && typeof window.nxlStep === 'function') {
+          window.nxlStep(2);
+          if (document.getElementById('nxlNick') && draft.preferredName !== undefined) {
+            document.getElementById('nxlNick').value = draft.preferredName;
+          }
+          if (document.getElementById('nxlBio') && draft.bio !== undefined) {
+            document.getElementById('nxlBio').value = draft.bio;
+          }
+        }
+      }
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/auth/onboarding/status`, {
+        headers: { 'Authorization': 'Bearer ' + obTok }
+      });
+      if (res.status === 401) {
+        showExpiredNotice('Your 30-minute sign-up session expired. Please start again.');
+        return;
+      }
+      if (res.status === 403) {
+        clearOnboardingState();
+        return;
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success || !json.data) return;
+
+      const d = json.data;
+      window.__emailRegistrationData = {
+        email: d.email || draft.email || '',
+        name: d.name || draft.name || '',
+        usn: d.usn || draft.usn || '',
+        dob: d.dob || draft.dob || '',
+        token: obTok
+      };
+      window.__currentAuthEmail = window.__emailRegistrationData.email;
+      if (typeof openModal === 'function') openModal('authModal');
+      const nxaUser = document.getElementById('nxaUser');
+      if (nxaUser) { nxaUser.hidden = false; nxaUser.style.display = 'block'; }
+      const nxaStaff = document.getElementById('nxaStaff');
+      if (nxaStaff) nxaStaff.hidden = true;
+      const nxaRp = document.getElementById('nxaRp');
+      if (nxaRp) nxaRp.hidden = true;
+      ['nxaVCh', 'nxaVPw', 'nxaVPh', 'nxaVIn', 'nxaVUp', 'nxaVFp'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.hidden = true;
+      });
+      const nForm = document.getElementById('nxaVNew');
+      if (nForm) { nForm.hidden = false; nForm.style.display = 'block'; }
+      const emChip = document.getElementById('nxlNwEm');
+      if (emChip) emChip.textContent = window.__emailRegistrationData.email;
+      if (typeof window.nxlStep === 'function') window.nxlStep(2);
+      const nickEl = document.getElementById('nxlNick');
+      const bioEl = document.getElementById('nxlBio');
+      if (nickEl) nickEl.value = draft.preferredName !== undefined ? draft.preferredName : (d.preferredName || (d.name ? d.name.split(' ')[0] : ''));
+      if (bioEl) bioEl.value = draft.bio !== undefined ? draft.bio : (d.bio || '');
+      if (typeof showToast === 'function') showToast('Resumed your registration quiz from where you left off.', 'info');
+    } catch (err) {
+      console.warn('Onboarding resume check notice:', err.message);
+    }
+  }
+
+  function runBridgeBoot() {
     setupRealData();
     hookAuth();
     hookRentalBlockchain();
@@ -4000,5 +4204,12 @@
     if (typeof renderHomeHero === 'function') renderHomeHero();
     if (typeof renderHomeShelf === 'function') renderHomeShelf();
     if (typeof gxRender === 'function') gxRender();
+    resumeOnboardingIfPending();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', runBridgeBoot);
+  } else {
+    runBridgeBoot();
   }
 })();
