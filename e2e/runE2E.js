@@ -571,16 +571,31 @@ async function executeRun(browser, runIndex) {
 
     // 6. Librarian + Admin login + Admin create librarian -> #set-password modal -> LIB-002 login
     await runScenario("Scenario 6: Staff Librarian/Admin login & #set-password invite flow", async () => {
+      async function staffLoginViaUi(page, { email, role, staffId, password }) {
+        await gotoReady(page, BASE_URL + "/");
+        await page.click("#userAuthBtn");
+        await page.waitForSelector("#nxlEm", { state: "visible", timeout: 6000 });
+        await page.fill("#nxlEm", email);
+        await page.click("#nxlEmGo");
+        const roleBtnSel = `#nxa .nxa-seg button[data-r='${role}']`;
+        await page.waitForSelector(roleBtnSel, { state: "visible", timeout: 8000 });
+        await page.click(roleBtnSel);
+        await page.waitForSelector("#stId", { state: "visible", timeout: 6000 });
+        await page.fill("#stId", staffId);
+        await page.fill("#stPw", password);
+        await page.click("#stGo");
+        await page.waitForFunction((expectedRole) => window.currentRole === expectedRole, role, { timeout: 8000 });
+      }
+
       // Librarian login
       let ctx = await openNewPage(browser);
       try {
-        await gotoReady(ctx.page, BASE_URL + "/");
-        await ctx.page.click("#userAuthBtn");
-        await ctx.page.click("#nxa .nxa-seg button[data-r='librarian']");
-        await ctx.page.fill("#stId", seedMeta.librarian.librarianId);
-        await ctx.page.fill("#stPw", seedMeta.librarian.pass);
-        await ctx.page.click("#stGo");
-        await ctx.page.waitForFunction(() => window.currentRole === "librarian", null, { timeout: 8000 });
+        await staffLoginViaUi(ctx.page, {
+          email: seedMeta.librarian.email,
+          role: "librarian",
+          staffId: seedMeta.librarian.librarianId,
+          password: seedMeta.librarian.pass,
+        });
       } finally {
         await ctx.context.close();
       }
@@ -588,13 +603,12 @@ async function executeRun(browser, runIndex) {
       // Admin login + create LIB-002 -> #set-password flow
       ctx = await openNewPage(browser);
       try {
-        await gotoReady(ctx.page, BASE_URL + "/");
-        await ctx.page.click("#userAuthBtn");
-        await ctx.page.click("#nxa .nxa-seg button[data-r='admin']");
-        await ctx.page.fill("#stId", seedMeta.admin.adminId);
-        await ctx.page.fill("#stPw", seedMeta.admin.pass);
-        await ctx.page.click("#stGo");
-        await ctx.page.waitForFunction(() => window.currentRole === "admin", null, { timeout: 8000 });
+        await staffLoginViaUi(ctx.page, {
+          email: seedMeta.admin.email,
+          role: "admin",
+          staffId: seedMeta.admin.adminId,
+          password: seedMeta.admin.pass,
+        });
 
         const adminToken = await ctx.page.evaluate(() => localStorage.getItem("booknexus_token"));
         const createRes = await fetchJson(`${BASE_URL}/api/admin/librarians`, {
@@ -614,13 +628,12 @@ async function executeRun(browser, runIndex) {
         await ctx.page.waitForSelector("#setPwSuccess:not(.hidden)", { timeout: 8000 });
 
         // Log in as LIB-002
-        await gotoReady(ctx.page, BASE_URL + "/");
-        await ctx.page.click("#userAuthBtn");
-        await ctx.page.click("#nxa .nxa-seg button[data-r='librarian']");
-        await ctx.page.fill("#stId", "LIB-002");
-        await ctx.page.fill("#stPw", "NewLibPass@123");
-        await ctx.page.click("#stGo");
-        await ctx.page.waitForFunction(() => window.currentRole === "librarian", null, { timeout: 8000 });
+        await staffLoginViaUi(ctx.page, {
+          email: "lib2.e2e@univ.edu",
+          role: "librarian",
+          staffId: "LIB-002",
+          password: "NewLibPass@123",
+        });
         return "Librarian + Admin + LIB-002 set-password OK";
       } finally {
         await ctx.context.close();
