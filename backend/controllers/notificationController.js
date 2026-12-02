@@ -2,32 +2,36 @@ const asyncHandler = require("express-async-handler");
 const Notification = require("../models/notification");
 const emailService = require("../services/emailService");
 
-// @desc   Get user notifications
+// @desc   Get authenticated user's own notifications
 // @route  GET /api/notifications
 const getNotifications = asyncHandler(async (req, res) => {
-  const userEmail = (req.user && req.user.email ? req.user.email : (req.query.email || "")).toLowerCase().trim();
+  if (!req.user || !req.user._id) {
+    res.status(401);
+    throw new Error("Not authorized");
+  }
+  const userId = req.user._id;
+  const userEmail = String(req.user.email || "").toLowerCase().trim();
+  const ownerFilter = {
+    $or: [
+      { user: userId },
+      ...(userEmail ? [{ userEmail }] : [])
+    ]
+  };
 
   let notifications = [];
   try {
-    if (userEmail) {
-      notifications = await Notification.find({
-        $or: [
-          { userEmail: userEmail },
-          ...(req.user && req.user._id ? [{ user: req.user._id }] : [])
-        ]
-      }).sort({ createdAt: -1 }).limit(50);
-    } else if (req.user && (req.user.role === "admin" || req.user.role === "librarian")) {
-      notifications = await Notification.find().sort({ createdAt: -1 }).limit(50);
-    } else {
-      notifications = [];
-    }
+    notifications = await Notification.find(ownerFilter).sort({ createdAt: -1 }).limit(50);
   } catch (err) {
     console.warn("Notification find notice:", err.message);
   }
 
-  // Fallback to in-memory buffer ONLY if matching this specific user's email
-  if (notifications.length === 0 && emailService.recentNotifications.length > 0 && userEmail) {
-    notifications = emailService.recentNotifications.filter(n => n.userEmail === userEmail);
+  // Fallback to in-memory buffer strictly matching req.user only
+  if (notifications.length === 0 && emailService.recentNotifications.length > 0) {
+    notifications = emailService.recentNotifications.filter((n) => {
+      if (!n) return false;
+      if (n.user && String(n.user) === String(userId)) return true;
+      return Boolean(userEmail && n.userEmail && String(n.userEmail).toLowerCase().trim() === userEmail);
+    });
   }
 
   res.json({
@@ -188,21 +192,54 @@ const triggerSingleNotification = asyncHandler(async (req, res) => {
   });
 });
 
-// @desc   Mark notification as read
+// @desc   Mark own notification as read
 // @route  PUT /api/notifications/:id/read
 const markAsRead = asyncHandler(async (req, res) => {
-  const notification = await Notification.findByIdAndUpdate(req.params.id, { isRead: true }, { new: true });
-  res.json({ success: true, data: notification });
+  if (!req.user || !req.user._id) {
+    res.status(401);
+    throw new Error("Not authorized");
+  }
+  const existing = await Notification.findById(req.params.id);
+  if (!existing) {
+    res.status(404);
+    throw new Error("Notification not found");
+  }
+  const userEmail = String(req.user.email || "").toLowerCase().trim();
+  const ownsById = existing.user && String(existing.user) === String(req.user._id);
+  const ownsByEmail = Boolean(userEmail && existing.userEmail && String(existing.userEmail).toLowerCase().trim() === userEmail);
+  if (!ownsById && !ownsByEmail) {
+    res.status(403);
+    throw new Error("Not authorized to update this notification");
+  }
+  existing.isRead = true;
+  await existing.save();
+  res.json({ success: true, data: existing });
 });
 
-// @desc   Clear notifications
+// @desc   Clear authenticated user's own notifications
 // @route  DELETE /api/notifications
 const clearNotifications = asyncHandler(async (req, res) => {
-  const userEmail = req.user ? req.user.email : req.query.email;
-  if (userEmail) {
-    await Notification.deleteMany({ userEmail: userEmail.toLowerCase() });
+  if (!req.user || !req.user._id) {
+    res.status(401);
+    throw new Error("Not authorized");
   }
-  emailService.recentNotifications.length = 0;
+  const userId = req.user._id;
+  const userEmail = String(req.user.email || "").toLowerCase().trim();
+  await Notification.deleteMany({
+    $or: [
+      { user: userId },
+      ...(userEmail ? [{ userEmail }] : [])
+    ]
+  });
+  for (let i = emailService.recentNotifications.length - 1; i >= 0; i--) {
+    const n = emailService.recentNotifications[i];
+    if (!n) continue;
+    const matchId = n.user && String(n.user) === String(userId);
+    const matchEmail = Boolean(userEmail && n.userEmail && String(n.userEmail).toLowerCase().trim() === userEmail);
+    if (matchId || matchEmail) {
+      emailService.recentNotifications.splice(i, 1);
+    }
+  }
   res.json({ success: true, message: "Notifications cleared" });
 });
 

@@ -3,6 +3,11 @@
  * Runs strictly offline / in-memory without touching Atlas or .env.
  */
 "use strict";
+process.env.RESEND_API_KEY = "";
+process.env.RESEND_TEST_RECIPIENT = "";
+process.env.NODE_ENV = "test";
+process.env.JWT_SECRET = process.env.JWT_SECRET || "browser-fixes-test-secret-at-least-32-chars";
+
 const fs = require("fs");
 const path = require("path");
 const http = require("http");
@@ -11,8 +16,23 @@ const backendNodeModules = path.resolve(__dirname, "../backend/node_modules");
 if (!module.paths.includes(backendNodeModules)) {
   module.paths.push(backendNodeModules);
 }
+require("../backend/config/linuxCaseResolver");
 const express = require("express");
+const mongoose = require("mongoose");
+const { MongoMemoryServer } = require("mongodb-memory-server");
 const { createStaticOptions } = require("../backend/config/staticOptions");
+const { notFound, errorHandler } = require("../backend/middleware/errorMiddleware");
+const generateToken = require("../backend/utils/generateToken");
+const User = require("../backend/models/user");
+const Book = require("../backend/models/book");
+const Rental = require("../backend/models/rental");
+const Transaction = require("../backend/models/transaction");
+const Notification = require("../backend/models/notification");
+const emailService = require("../backend/services/emailService");
+const notificationRoutes = require("../backend/routes/notificationRoutes");
+const rentalRoutes = require("../backend/routes/rentalroutes");
+const paymentRoutes = require("../backend/routes/paymentRoutes");
+const analyticsRoutes = require("../backend/routes/analyticsRoutes");
 
 let passed = 0;
 let failed = 0;
@@ -236,6 +256,159 @@ async function main() {
     !bridgeSrc.includes("localStorage.setItem(KEY, JSON.stringify(d))"),
     "bridge.js hookAuth does not seed localStorage demo credentials"
   );
+
+  // --- Step 0.5: Cross-user isolation across notifications, rentals, payments, analytics ---
+  const mongo = await MongoMemoryServer.create();
+  await mongoose.connect(mongo.getUri());
+  const apiApp = express();
+  apiApp.use(express.json());
+  apiApp.use("/api/notifications", notificationRoutes);
+  apiApp.use("/api/rentals", rentalRoutes);
+  apiApp.use("/api/payments", paymentRoutes);
+  apiApp.use("/api/analytics", analyticsRoutes);
+  apiApp.use(notFound);
+  apiApp.use(errorHandler);
+  const apiSrv = await new Promise((resolve) => {
+    const s = http.createServer(apiApp).listen(0, "127.0.0.1", () => resolve(s));
+  });
+
+  const apiReq = (port, method, urlPath, token) => new Promise((resolve, reject) => {
+    const req = http.request({
+      host: "127.0.0.1",
+      port,
+      method,
+      path: urlPath,
+      headers: {
+        Connection: "close",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    }, (res) => {
+      let data = "";
+      res.on("data", (chunk) => { data += chunk; });
+      res.on("end", () => {
+        let json = null;
+        try { json = JSON.parse(data); } catch (e) {}
+        resolve({ status: res.statusCode, json });
+      });
+    });
+    req.on("error", reject);
+    req.end();
+  });
+
+  try {
+    const { port } = apiSrv.address();
+    const [studentA, studentB, studentC, libStaff] = await User.create([
+      { name: "Student Alpha", email: "alpha@college.edu", usn: "CS2026-101", role: "student", password: "Password@123", registrationCompleted: true, quizCompleted: true },
+      { name: "Student Beta", email: "beta@college.edu", usn: "CS2026-102", role: "student", password: "Password@123", registrationCompleted: true, quizCompleted: true },
+      { name: "Student Gamma", email: "gamma@college.edu", usn: "CS2026-103", role: "student", password: "Password@123", registrationCompleted: true, quizCompleted: true },
+      { name: "Staff Lib", email: "libstaff@college.edu", staffId: "LIB-901", role: "librarian", password: "Password@123", registrationCompleted: true },
+    ]);
+    const tokenA = generateToken(studentA);
+    const tokenB = generateToken(studentB);
+    const tokenLib = generateToken(libStaff);
+
+    const bookB = await Book.create({
+      title: "Beta Book",
+      author: "Author B",
+      subject: "Computer Science",
+      genre: "Computer Science",
+      owner: studentC._id,
+      listingType: "p2p",
+      rentalPricePerWeek: 40,
+      securityDeposit: 120,
+      availability: "rented",
+    });
+    const rentalB = await Rental.create({
+      book: bookB._id,
+      renter: studentB._id,
+      owner: studentC._id,
+      dueDate: new Date(Date.now() + 7 * 86400000),
+      status: "received",
+    });
+    await Transaction.create({
+      user: studentB._id,
+      rental: rentalB._id,
+      book: bookB._id,
+      type: "deposit_held",
+      amount: 120,
+      status: "successful",
+      transactionRef: "TXN-ISOLATION-1",
+    });
+    const [notifA, notifB] = await Notification.create([
+      { user: studentA._id, userEmail: studentA.email, type: "sign_in", title: "Alpha Alert", subject: "Sign-in notice", message: "Alpha secret" },
+      { user: studentB._id, userEmail: studentB.email, type: "sign_in", title: "Beta Alert", subject: "Sign-in notice", message: "Beta secret" },
+    ]);
+    emailService.recentNotifications.push({
+      _id: "mem-b-1",
+      user: studentB._id,
+      userEmail: studentB.email,
+      title: "Beta Mem Alert",
+    });
+
+    const getAsAWithBQuery = await apiReq(port, "GET", `/api/notifications?email=${encodeURIComponent(studentB.email)}&userId=${studentB._id}`, tokenA);
+    assert(
+      getAsAWithBQuery.status === 200 &&
+        getAsAWithBQuery.json?.data?.length === 1 &&
+        String(getAsAWithBQuery.json.data[0]._id) === String(notifA._id),
+      "GET /api/notifications ignores ?email/?userId and returns strictly req.user notifications"
+    );
+
+    const getAsLib = await apiReq(port, "GET", `/api/notifications?email=${encodeURIComponent(studentB.email)}`, tokenLib);
+    assert(
+      getAsLib.status === 200 && getAsLib.json?.data?.length === 0,
+      "GET /api/notifications as librarian does not dump other users' notifications"
+    );
+
+    const markBAsA = await apiReq(port, "PUT", `/api/notifications/${notifB._id}/read`, tokenA);
+    const notifBCheck = await Notification.findById(notifB._id);
+    assert(
+      markBAsA.status === 403 && notifBCheck && notifBCheck.isRead === false,
+      "PUT /api/notifications/:id/read blocks Student A from marking Student B's notification (403)"
+    );
+
+    const delAsAWithBEmail = await apiReq(port, "DELETE", `/api/notifications?email=${encodeURIComponent(studentB.email)}`, tokenA);
+    const notifBAfterDel = await Notification.findById(notifB._id);
+    const notifAAfterDel = await Notification.findById(notifA._id);
+    const bMemStillThere = emailService.recentNotifications.some((n) => n._id === "mem-b-1");
+    assert(
+      delAsAWithBEmail.status === 200 && !notifAAfterDel && Boolean(notifBAfterDel) && bMemStillThere,
+      "DELETE /api/notifications ignores ?email and clears only req.user DB + in-memory notifications"
+    );
+
+    const rentalsAsA = await apiReq(port, "GET", `/api/rentals?userId=${studentB._id}&email=${encodeURIComponent(studentB.email)}`, tokenA);
+    const rentalsAsB = await apiReq(port, "GET", "/api/rentals", tokenB);
+    const rentalBAsA = await apiReq(port, "GET", `/api/rentals/${rentalB._id}`, tokenA);
+    assert(
+      rentalsAsA.status === 200 && rentalsAsA.json?.data?.length === 0 && rentalsAsB.json?.data?.length === 1 && rentalBAsA.status === 403,
+      "GET /api/rentals and /:id enforce strict req.user scoping (B sees 1, A sees 0 & gets 403 on B's id)"
+    );
+
+    const txAsA = await apiReq(port, "GET", `/api/payments?userId=${studentB._id}&email=${encodeURIComponent(studentB.email)}`, tokenA);
+    const txAsB = await apiReq(port, "GET", "/api/payments", tokenB);
+    assert(
+      txAsA.status === 200 && txAsA.json?.data?.length === 0 && txAsB.json?.data?.length === 1,
+      "GET /api/payments ignores ?userId/?email and scopes strictly to req.user"
+    );
+
+    const dashAsA = await apiReq(port, "GET", `/api/analytics/user-dashboard?userId=${studentB._id}&email=${encodeURIComponent(studentB.email)}`, tokenA);
+    const dashAsB = await apiReq(port, "GET", "/api/analytics/user-dashboard", tokenB);
+    const overviewAsA = await apiReq(port, "GET", "/api/analytics/overview", tokenA);
+    assert(
+      dashAsA.status === 200 &&
+        dashAsA.json?.data?.rentals?.borrowed?.length === 0 &&
+        dashAsA.json?.data?.transactions?.length === 0 &&
+        dashAsB.json?.data?.rentals?.borrowed?.length === 1 &&
+        String(dashAsB.json?.data?.userId) === String(studentB._id) &&
+        String(dashAsA.json?.data?.userId) === String(studentA._id) &&
+        overviewAsA.status === 403,
+      "GET /api/analytics/user-dashboard ignores spoofed query params and /overview rejects non-admin (403)"
+    );
+  } finally {
+    emailService.recentNotifications.length = 0;
+    await new Promise((resolve) => apiSrv.close(resolve));
+    await mongoose.disconnect();
+    await mongo.stop();
+  }
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   process.exit(failed > 0 ? 1 : 0);
