@@ -1843,7 +1843,7 @@
 
         window.__currentAuthEmail = raw;
 
-        if (res.ok && data && data.success && data.isRegistered) {
+        if (res.ok && data && data.success && (data.status === 'existing' || data.isRegistered === true)) {
           // Existing registered user: show password screen
           const nxaUser = document.getElementById('nxaUser');
           if (nxaUser) nxaUser.hidden = false;
@@ -1866,7 +1866,7 @@
           const usnBadge = document.getElementById('nxlPwUsn');
           const usnRow = document.getElementById('nxlPwUsnRow');
           const usnMissing = document.getElementById('nxlPwUsnMissing');
-          const studentUsn = (data && data.data && data.data.usn) ? String(data.data.usn).trim() : '';
+          const studentUsn = (data && data.data && data.data.usn) ? String(data.data.usn).trim() : (data.maskedUsn ? String(data.maskedUsn).trim() : '');
           window.__currentAuthUsn = studentUsn;
 
           if (studentUsn) {
