@@ -1300,8 +1300,25 @@
 
       const isGoogle = !!window.__googleOnboardingData;
       const kit = typeof K === 'function' ? K() : {
-        clearErrs: () => { },
-        banner: (msg, type) => { if (typeof showToast === 'function') showToast(msg, type === 'bad' ? 'error' : 'info'); },
+        clearErrs: (f) => {
+          if (!f) return;
+          f.querySelectorAll('.nxa-err').forEach(el => { el.textContent = ''; el.hidden = true; });
+          f.querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
+        },
+        banner: (msg, type) => {
+          const b = document.getElementById('nxaBanner');
+          if (b) {
+            if (msg) {
+              b.className = 'nxa-banner ' + (type || 'bad');
+              b.textContent = msg;
+              b.hidden = false;
+            } else {
+              b.textContent = '';
+              b.hidden = true;
+            }
+          }
+          if (msg && typeof showToast === 'function') showToast(msg, type === 'bad' ? 'error' : 'info');
+        },
         fieldErr: (id, msg) => {
           const err = document.getElementById(id + 'E');
           if (err) { err.textContent = msg; err.hidden = false; }
