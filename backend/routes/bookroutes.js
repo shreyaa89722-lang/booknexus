@@ -13,7 +13,7 @@ const router = express.Router();
 
 router.route("/")
   .get(getBooks)
-  .post(protect, authorize("owner", "admin"), bookRules, validate, createBook);
+  .post(protect, authorize("librarian", "admin"), bookRules, validate, createBook);
 
 router.route("/:id")
   .get(getBookById)

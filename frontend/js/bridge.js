@@ -9,1782 +9,145 @@
 
   const isFile = window.location.protocol === "file:";
   const isLocal = isFile || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-  const API_BASE = window.API_BASE || (isFile ? "http://localhost:5000/api" : (isLocal ? (window.location.port === "3000" ? "/api" : (window.location.port === "5000" ? "/api" : "http://localhost:5000/api")) : "/api"));
+  const staticDevPorts = new Set(["5500", "5501", "5173", "4173"]);
+  const API_BASE = window.API_BASE || (isFile ? "http://localhost:5000/api" : (isLocal && staticDevPorts.has(window.location.port) ? "http://localhost:5000/api" : "/api"));
   let authToken = localStorage.getItem("booknexus_token") || "";
+  const ONBOARDING_TOKEN_KEY = "booknexus_onboarding_token";
+  const ONBOARDING_DRAFT_KEY = "booknexus_onboarding_draft";
 
-  // All 68 Real Sixth-Semester Students
-  const REAL_STUDENTS = [
-    {
-      "name": "ABDUR RAHMAN",
-      "rollNo": "4MC23CB001",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9035386625",
-      "email": "abdur56562541@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "ANANYA D A",
-      "rollNo": "4MC23CB002",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9481118282",
-      "email": "ananyadvnu@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "ANKITHA H S",
-      "rollNo": "4MC23CB003",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 6363282822",
-      "email": "ankithabatry@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "ATHMIK R AMEEN",
-      "rollNo": "4MC23CB004",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9902306854",
-      "email": "rudreshrameen@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "AVINASH SUBHAS GUNDANAVAR",
-      "rollNo": "4MC23CB005",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9740799584",
-      "email": "avinashgundanavar@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "BHOOMI N",
-      "rollNo": "4MC23CB006",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9945881115",
-      "email": "bhoomingowda793@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "BHOOMIKA C",
-      "rollNo": "4MC23CB007",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9742514541",
-      "email": "bhoomikabv2694@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "BHOOMIKA S",
-      "rollNo": "4MC23CB008",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9741473053",
-      "email": "bhoomikashashidhar33@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "BHUVAN H S",
-      "rollNo": "4MC23CB009",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9591125198",
-      "email": "hsbhuvan0@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "BHUVAN SHARMA H V",
-      "rollNo": "4MC23CB010",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9845471671",
-      "email": "bhuvansharmahv@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "C K PUNYASHREE",
-      "rollNo": "4MC23CB011",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 8971089176",
-      "email": "punyapunya01600@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "D S VARUN GOWDA",
-      "rollNo": "4MC23CB012",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9449809336",
-      "email": "varungowda629@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "DANIYAL MOHTHASHIM",
-      "rollNo": "4MC23CB013",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9481332786",
-      "email": "daniyalmohthashim4786@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "DARSHAN A",
-      "rollNo": "4MC23CB014",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 8088635992",
-      "email": "darshua3107@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "DARSHINI H J",
-      "rollNo": "4MC23CB015",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9901380160",
-      "email": "nidhijagdeesh8@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "DEEPU Y B",
-      "rollNo": "4MC23CB016",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9900420863",
-      "email": "gowdadeepu638@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "DEVENDRA KUMAR",
-      "rollNo": "4MC23CB017",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9663106367",
-      "email": "devendra27577@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "DHRUVA N",
-      "rollNo": "4MC23CB018",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9481071059",
-      "email": "ndhruva1234@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "GOWTHAM M P",
-      "rollNo": "4MC23CB019",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9035358095",
-      "email": "gowtham4657@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "H M NANDITHA",
-      "rollNo": "4MC23CB020",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9844465266",
-      "email": "nandithahm123@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "HEMANTH D",
-      "rollNo": "4MC23CB021",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9880325492",
-      "email": "hemanthdharmegowda08@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "HEMESHA Y K",
-      "rollNo": "4MC23CB022",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9008255628",
-      "email": "ameshjk46@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "JEEVAN Y P",
-      "rollNo": "4MC23CB023",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9880417856",
-      "email": "jeevanyp2005@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "KHADIJATUL KUBRAA",
-      "rollNo": "4MC23CB024",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9449461236",
-      "email": "kubraakhadija@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "KIRAN A R",
-      "rollNo": "4MC23CB025",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9964252153",
-      "email": "kirangowda143422@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "M GNANESH",
-      "rollNo": "4MC23CB026",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 8861187890",
-      "email": "gnaneshgnani5454@gmail.ocm",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "MADAN S K",
-      "rollNo": "4MC23CB027",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9743672766",
-      "email": "skm43685@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "MANYA R",
-      "rollNo": "4MC23CB028",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9008134735",
-      "email": "manyarbedre2005@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "MANYASHREE R",
-      "rollNo": "4MC23CB029",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9448346330",
-      "email": "savitharaghu886@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "MONIKA K S",
-      "rollNo": "4MC23CB030",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 7899928100",
-      "email": "darshandarshu20034@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "NAGENDRA J",
-      "rollNo": "4MC23CB031",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9019738481",
-      "email": "nagendraj1221@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "NANDITHA L",
-      "rollNo": "4MC23CB032",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9481665111",
-      "email": "nandithalekki27@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "NIDA FALAK",
-      "rollNo": "4MC23CB033",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9482971449",
-      "email": "nidafalak311@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "P GOKUL YADAV",
-      "rollNo": "4MC23CB034",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9844173062",
-      "email": "pgokulyadav67893@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "POORVITHA V",
-      "rollNo": "4MC23CB035",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 6363666704",
-      "email": "poorvithavenkatesha@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "PRAJWAL H D",
-      "rollNo": "4MC23CB036",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9343411103",
-      "email": "prajawalhd375@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "PRANAV SIDDAPPA B P",
-      "rollNo": "4MC23CB037",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9886296165",
-      "email": "pranav868677@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "PRASAD",
-      "rollNo": "4MC23CB038",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9900537295",
-      "email": "prasadmalegaon05@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "PRUTHVI JAIN S S",
-      "rollNo": "4MC23CB039",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 8792407924",
-      "email": "pruthvijainss24@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "RAMYA S L",
-      "rollNo": "4MC23CB040",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9380298048",
-      "email": "ramyaslr623@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "RASHMITHA C J",
-      "rollNo": "4MC23CB041",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 8971491551",
-      "email": "cjrashmitha@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "RIDA MARYAM",
-      "rollNo": "4MC23CB042",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 7760083606",
-      "email": "ridamaryam127@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "RUJULA P",
-      "rollNo": "4MC23CB043",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9900693572",
-      "email": "rujulapraksh9@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SAMARTH H BHARADWAJ",
-      "rollNo": "4MC23CB044",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9845113879",
-      "email": "samhb537@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SAMRUDHI H M",
-      "rollNo": "4MC23CB045",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 8951891164",
-      "email": "samrudhi.hm23@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SANJANA K S",
-      "rollNo": "4MC23CB046",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9449156124",
-      "email": "sanjanagowda20.3@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SHEHZAADI AAFREEN",
-      "rollNo": "4MC23CB047",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9985371506",
-      "email": "shehzaadiaafreen786@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SHIROODARSHINI",
-      "rollNo": "4MC23CB048",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9449665529",
-      "email": "shiroodarshini@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SHREYA G N",
-      "rollNo": "4MC23CB049",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 8970385744",
-      "email": "shreyaa89722@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SHUKRITHA S S",
-      "rollNo": "4MC23CB050",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9967092783",
-      "email": "shukrithashukri076@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SOHAN H S",
-      "rollNo": "4MC23CB051",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 7899161308",
-      "email": "sohansuresh0008@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SPANDANA R",
-      "rollNo": "4MC23CB052",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9845696126",
-      "email": "spandanaravi05@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SUBIYA BEGUM",
-      "rollNo": "4MC23CB053",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9902651280",
-      "email": "s4358698@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SUHAS U M",
-      "rollNo": "4MC23CB054",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9845439760",
-      "email": "suhasum2005@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SUMEDHA G M",
-      "rollNo": "4MC23CB055",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9448205419",
-      "email": "sumedhamanjunath46@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SUPRIYA S R",
-      "rollNo": "4MC23CB056",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9902647424",
-      "email": "ravijapadakatte@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "TEENA RAJ",
-      "rollNo": "4MC23CB057",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 8861142332",
-      "email": "teenarajj02@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "TEJAS R",
-      "rollNo": "4MC23CB058",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 8277092474",
-      "email": "tejasr481@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "THANUSH GOWDA K S",
-      "rollNo": "4MC23CB059",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9449208746",
-      "email": "thanushksgowda@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "VINAY H M",
-      "rollNo": "4MC23CB060",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9945179445",
-      "email": "manjunathgowda11976@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "VINAY M",
-      "rollNo": "4MC23CB061",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 7760190615",
-      "email": "vinaymanu2005@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "YUKTHI PATEL H M",
-      "rollNo": "4MC23CB062",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9448125569",
-      "email": "yukthi.patel12@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "YUSUF ISLAM",
-      "rollNo": "4MC23CB063",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9886860068",
-      "email": "yusufislam9483@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "BHOOMIKA K M",
-      "rollNo": "4MC24CB400",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 8073835439",
-      "email": "bhoomikm2003@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "HARSHITH GOWDA K R",
-      "rollNo": "4MC24CB401",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 9632735439",
-      "email": "harshithgowdah2@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "PALLAVI C",
-      "rollNo": "4MC24CB402",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 8431693643",
-      "email": "pallavic8105@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "POORNACHANDRA P B",
-      "rollNo": "4MC24CB403",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 7760131380",
-      "email": "pb.poornachandra@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
-    },
-    {
-      "name": "SUSHANTH GOWDA S",
-      "rollNo": "4MC24CB404",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "year": "3rd Year (Sem 6)",
-      "phone": "+91 7349125943",
-      "email": "sushanthsushanthgowda3@gmail.com",
-      "borrowedCount": 0,
-      "fineBalance": 0,
-      "history": []
+  function setOnboardingToken(token) {
+    const val = String(token || "").trim();
+    window.__onboardingToken = val;
+    try {
+      if (val) sessionStorage.setItem(ONBOARDING_TOKEN_KEY, val);
+      else sessionStorage.removeItem(ONBOARDING_TOKEN_KEY);
+      localStorage.removeItem(ONBOARDING_TOKEN_KEY);
+    } catch (e) { }
+  }
+
+  function getOnboardingToken() {
+    try {
+      return window.__onboardingToken || sessionStorage.getItem(ONBOARDING_TOKEN_KEY) || "";
+    } catch (e) {
+      return window.__onboardingToken || "";
     }
-  ];
-  const COLLEGE_RECORDS = {
-    "4MC23CB001": {
-      "usn": "4MC23CB001",
-      "name": "ABDUR RAHMAN",
-      "email": "abdur56562541@gmail.com",
-      "phone": "+91 9035386625",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #001",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB002": {
-      "usn": "4MC23CB002",
-      "name": "ANANYA D A",
-      "email": "ananyadvnu@gmail.com",
-      "phone": "+91 9481118282",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #002",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB003": {
-      "usn": "4MC23CB003",
-      "name": "ANKITHA H S",
-      "email": "ankithabatry@gmail.com",
-      "phone": "+91 6363282822",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #003",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB004": {
-      "usn": "4MC23CB004",
-      "name": "ATHMIK R AMEEN",
-      "email": "rudreshrameen@gmail.com",
-      "phone": "+91 9902306854",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #004",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB005": {
-      "usn": "4MC23CB005",
-      "name": "AVINASH SUBHAS GUNDANAVAR",
-      "email": "avinashgundanavar@gmail.com",
-      "phone": "+91 9740799584",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #005",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB006": {
-      "usn": "4MC23CB006",
-      "name": "BHOOMI N",
-      "email": "bhoomingowda793@gmail.com",
-      "phone": "+91 9945881115",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #006",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB007": {
-      "usn": "4MC23CB007",
-      "name": "BHOOMIKA C",
-      "email": "bhoomikabv2694@gmail.com",
-      "phone": "+91 9742514541",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #007",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB008": {
-      "usn": "4MC23CB008",
-      "name": "BHOOMIKA S",
-      "email": "bhoomikashashidhar33@gmail.com",
-      "phone": "+91 9741473053",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #008",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB009": {
-      "usn": "4MC23CB009",
-      "name": "BHUVAN H S",
-      "email": "hsbhuvan0@gmail.com",
-      "phone": "+91 9591125198",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #009",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB010": {
-      "usn": "4MC23CB010",
-      "name": "BHUVAN SHARMA H V",
-      "email": "bhuvansharmahv@gmail.com",
-      "phone": "+91 9845471671",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #010",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB011": {
-      "usn": "4MC23CB011",
-      "name": "C K PUNYASHREE",
-      "email": "punyapunya01600@gmail.com",
-      "phone": "+91 8971089176",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #011",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB012": {
-      "usn": "4MC23CB012",
-      "name": "D S VARUN GOWDA",
-      "email": "varungowda629@gmail.com",
-      "phone": "+91 9449809336",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #012",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB013": {
-      "usn": "4MC23CB013",
-      "name": "DANIYAL MOHTHASHIM",
-      "email": "daniyalmohthashim4786@gmail.com",
-      "phone": "+91 9481332786",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #013",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB014": {
-      "usn": "4MC23CB014",
-      "name": "DARSHAN A",
-      "email": "darshua3107@gmail.com",
-      "phone": "+91 8088635992",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #014",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB015": {
-      "usn": "4MC23CB015",
-      "name": "DARSHINI H J",
-      "email": "nidhijagdeesh8@gmail.com",
-      "phone": "+91 9901380160",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #015",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB016": {
-      "usn": "4MC23CB016",
-      "name": "DEEPU Y B",
-      "email": "gowdadeepu638@gmail.com",
-      "phone": "+91 9900420863",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #016",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB017": {
-      "usn": "4MC23CB017",
-      "name": "DEVENDRA KUMAR",
-      "email": "devendra27577@gmail.com",
-      "phone": "+91 9663106367",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #017",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB018": {
-      "usn": "4MC23CB018",
-      "name": "DHRUVA N",
-      "email": "ndhruva1234@gmail.com",
-      "phone": "+91 9481071059",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #018",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB019": {
-      "usn": "4MC23CB019",
-      "name": "GOWTHAM M P",
-      "email": "gowtham4657@gmail.com",
-      "phone": "+91 9035358095",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #019",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB020": {
-      "usn": "4MC23CB020",
-      "name": "H M NANDITHA",
-      "email": "nandithahm123@gmail.com",
-      "phone": "+91 9844465266",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #020",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB021": {
-      "usn": "4MC23CB021",
-      "name": "HEMANTH D",
-      "email": "hemanthdharmegowda08@gmail.com",
-      "phone": "+91 9880325492",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #021",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB022": {
-      "usn": "4MC23CB022",
-      "name": "HEMESHA Y K",
-      "email": "ameshjk46@gmail.com",
-      "phone": "+91 9008255628",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #022",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB023": {
-      "usn": "4MC23CB023",
-      "name": "JEEVAN Y P",
-      "email": "jeevanyp2005@gmail.com",
-      "phone": "+91 9880417856",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #023",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB024": {
-      "usn": "4MC23CB024",
-      "name": "KHADIJATUL KUBRAA",
-      "email": "kubraakhadija@gmail.com",
-      "phone": "+91 9449461236",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #024",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB025": {
-      "usn": "4MC23CB025",
-      "name": "KIRAN A R",
-      "email": "kirangowda143422@gmail.com",
-      "phone": "+91 9964252153",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #025",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB026": {
-      "usn": "4MC23CB026",
-      "name": "M GNANESH",
-      "email": "gnaneshgnani5454@gmail.ocm",
-      "phone": "+91 8861187890",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #026",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB027": {
-      "usn": "4MC23CB027",
-      "name": "MADAN S K",
-      "email": "skm43685@gmail.com",
-      "phone": "+91 9743672766",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #027",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB028": {
-      "usn": "4MC23CB028",
-      "name": "MANYA R",
-      "email": "manyarbedre2005@gmail.com",
-      "phone": "+91 9008134735",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #028",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB029": {
-      "usn": "4MC23CB029",
-      "name": "MANYASHREE R",
-      "email": "savitharaghu886@gmail.com",
-      "phone": "+91 9448346330",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #029",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB030": {
-      "usn": "4MC23CB030",
-      "name": "MONIKA K S",
-      "email": "darshandarshu20034@gmail.com",
-      "phone": "+91 7899928100",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #030",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB031": {
-      "usn": "4MC23CB031",
-      "name": "NAGENDRA J",
-      "email": "nagendraj1221@gmail.com",
-      "phone": "+91 9019738481",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #031",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB032": {
-      "usn": "4MC23CB032",
-      "name": "NANDITHA L",
-      "email": "nandithalekki27@gmail.com",
-      "phone": "+91 9481665111",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #032",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB033": {
-      "usn": "4MC23CB033",
-      "name": "NIDA FALAK",
-      "email": "nidafalak311@gmail.com",
-      "phone": "+91 9482971449",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #033",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB034": {
-      "usn": "4MC23CB034",
-      "name": "P GOKUL YADAV",
-      "email": "pgokulyadav67893@gmail.com",
-      "phone": "+91 9844173062",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #034",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB035": {
-      "usn": "4MC23CB035",
-      "name": "POORVITHA V",
-      "email": "poorvithavenkatesha@gmail.com",
-      "phone": "+91 6363666704",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #035",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB036": {
-      "usn": "4MC23CB036",
-      "name": "PRAJWAL H D",
-      "email": "prajawalhd375@gmail.com",
-      "phone": "+91 9343411103",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #036",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB037": {
-      "usn": "4MC23CB037",
-      "name": "PRANAV SIDDAPPA B P",
-      "email": "pranav868677@gmail.com",
-      "phone": "+91 9886296165",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #037",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB038": {
-      "usn": "4MC23CB038",
-      "name": "PRASAD",
-      "email": "prasadmalegaon05@gmail.com",
-      "phone": "+91 9900537295",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #038",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB039": {
-      "usn": "4MC23CB039",
-      "name": "PRUTHVI JAIN S S",
-      "email": "pruthvijainss24@gmail.com",
-      "phone": "+91 8792407924",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #039",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB040": {
-      "usn": "4MC23CB040",
-      "name": "RAMYA S L",
-      "email": "ramyaslr623@gmail.com",
-      "phone": "+91 9380298048",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #040",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB041": {
-      "usn": "4MC23CB041",
-      "name": "RASHMITHA C J",
-      "email": "cjrashmitha@gmail.com",
-      "phone": "+91 8971491551",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #041",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB042": {
-      "usn": "4MC23CB042",
-      "name": "RIDA MARYAM",
-      "email": "ridamaryam127@gmail.com",
-      "phone": "+91 7760083606",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #042",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB043": {
-      "usn": "4MC23CB043",
-      "name": "RUJULA P",
-      "email": "rujulapraksh9@gmail.com",
-      "phone": "+91 9900693572",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #043",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB044": {
-      "usn": "4MC23CB044",
-      "name": "SAMARTH H BHARADWAJ",
-      "email": "samhb537@gmail.com",
-      "phone": "+91 9845113879",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #044",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB045": {
-      "usn": "4MC23CB045",
-      "name": "SAMRUDHI H M",
-      "email": "samrudhi.hm23@gmail.com",
-      "phone": "+91 8951891164",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #045",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB046": {
-      "usn": "4MC23CB046",
-      "name": "SANJANA K S",
-      "email": "sanjanagowda20.3@gmail.com",
-      "phone": "+91 9449156124",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #046",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB047": {
-      "usn": "4MC23CB047",
-      "name": "SHEHZAADI AAFREEN",
-      "email": "shehzaadiaafreen786@gmail.com",
-      "phone": "+91 9985371506",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #047",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB048": {
-      "usn": "4MC23CB048",
-      "name": "SHIROODARSHINI",
-      "email": "shiroodarshini@gmail.com",
-      "phone": "+91 9449665529",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #048",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB049": {
-      "usn": "4MC23CB049",
-      "name": "SHREYA G N",
-      "email": "shreyaa89722@gmail.com",
-      "phone": "+91 8970385744",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #049",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB050": {
-      "usn": "4MC23CB050",
-      "name": "SHUKRITHA S S",
-      "email": "shukrithashukri076@gmail.com",
-      "phone": "+91 9967092783",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #050",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB051": {
-      "usn": "4MC23CB051",
-      "name": "SOHAN H S",
-      "email": "sohansuresh0008@gmail.com",
-      "phone": "+91 7899161308",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #051",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB052": {
-      "usn": "4MC23CB052",
-      "name": "SPANDANA R",
-      "email": "spandanaravi05@gmail.com",
-      "phone": "+91 9845696126",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #052",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB053": {
-      "usn": "4MC23CB053",
-      "name": "SUBIYA BEGUM",
-      "email": "s4358698@gmail.com",
-      "phone": "+91 9902651280",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #053",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB054": {
-      "usn": "4MC23CB054",
-      "name": "SUHAS U M",
-      "email": "suhasum2005@gmail.com",
-      "phone": "+91 9845439760",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #054",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB055": {
-      "usn": "4MC23CB055",
-      "name": "SUMEDHA G M",
-      "email": "sumedhamanjunath46@gmail.com",
-      "phone": "+91 9448205419",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #055",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB056": {
-      "usn": "4MC23CB056",
-      "name": "SUPRIYA S R",
-      "email": "ravijapadakatte@gmail.com",
-      "phone": "+91 9902647424",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #056",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB057": {
-      "usn": "4MC23CB057",
-      "name": "TEENA RAJ",
-      "email": "teenarajj02@gmail.com",
-      "phone": "+91 8861142332",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #057",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB058": {
-      "usn": "4MC23CB058",
-      "name": "TEJAS R",
-      "email": "tejasr481@gmail.com",
-      "phone": "+91 8277092474",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #058",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB059": {
-      "usn": "4MC23CB059",
-      "name": "THANUSH GOWDA K S",
-      "email": "thanushksgowda@gmail.com",
-      "phone": "+91 9449208746",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #059",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB060": {
-      "usn": "4MC23CB060",
-      "name": "VINAY H M",
-      "email": "manjunathgowda11976@gmail.com",
-      "phone": "+91 9945179445",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #060",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB061": {
-      "usn": "4MC23CB061",
-      "name": "VINAY M",
-      "email": "vinaymanu2005@gmail.com",
-      "phone": "+91 7760190615",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #061",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB062": {
-      "usn": "4MC23CB062",
-      "name": "YUKTHI PATEL H M",
-      "email": "yukthi.patel12@gmail.com",
-      "phone": "+91 9448125569",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #062",
-      "role": "student",
-      "imported": true
-    },
-    "4MC23CB063": {
-      "usn": "4MC23CB063",
-      "name": "YUSUF ISLAM",
-      "email": "yusufislam9483@gmail.com",
-      "phone": "+91 9886860068",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #063",
-      "role": "student",
-      "imported": true
-    },
-    "4MC24CB400": {
-      "usn": "4MC24CB400",
-      "name": "BHOOMIKA K M",
-      "email": "bhoomikm2003@gmail.com",
-      "phone": "+91 8073835439",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #064",
-      "role": "student",
-      "imported": true
-    },
-    "4MC24CB401": {
-      "usn": "4MC24CB401",
-      "name": "HARSHITH GOWDA K R",
-      "email": "harshithgowdah2@gmail.com",
-      "phone": "+91 9632735439",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #065",
-      "role": "student",
-      "imported": true
-    },
-    "4MC24CB402": {
-      "usn": "4MC24CB402",
-      "name": "PALLAVI C",
-      "email": "pallavic8105@gmail.com",
-      "phone": "+91 8431693643",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #066",
-      "role": "student",
-      "imported": true
-    },
-    "4MC24CB403": {
-      "usn": "4MC24CB403",
-      "name": "POORNACHANDRA P B",
-      "email": "pb.poornachandra@gmail.com",
-      "phone": "+91 7760131380",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #067",
-      "role": "student",
-      "imported": true
-    },
-    "4MC24CB404": {
-      "usn": "4MC24CB404",
-      "name": "SUSHANTH GOWDA S",
-      "email": "sushanthsushanthgowda3@gmail.com",
-      "phone": "+91 7349125943",
-      "dept": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "branch": "COMPUTER SCIENCE AND BUSINESS SYSTEMS",
-      "college": "Malnad college of engineering",
-      "year": 3,
-      "semester": 6,
-      "dob": "15 Aug 2004",
-      "secretId": "Renter #068",
-      "role": "student",
-      "imported": true
+  }
+
+  function saveOnboardingDraft(partial) {
+    try {
+      const existing = JSON.parse(sessionStorage.getItem(ONBOARDING_DRAFT_KEY) || "{}") || {};
+      sessionStorage.setItem(ONBOARDING_DRAFT_KEY, JSON.stringify(Object.assign({}, existing, partial)));
+    } catch (e) { }
+  }
+
+  function getOnboardingDraft() {
+    try {
+      return JSON.parse(sessionStorage.getItem(ONBOARDING_DRAFT_KEY) || "null");
+    } catch (e) {
+      return null;
     }
-  };
+  }
+
+  function clearOnboardingState() {
+    setOnboardingToken("");
+    window.__googleOnboardingData = null;
+    window.__emailRegistrationData = null;
+    try { sessionStorage.removeItem(ONBOARDING_DRAFT_KEY); } catch (e) { }
+  }
+
+  function decodeJwtPayloadClient(token) {
+    try {
+      const parts = String(token || "").split(".");
+      if (parts.length !== 3) return null;
+      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(atob(b64));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function escapeHtml(value) {
+    if (typeof window !== "undefined" && typeof window.nxEscapeHtml === "function") {
+      return window.nxEscapeHtml(value);
+    }
+    if (value === null || value === undefined) return "";
+    return String(value).replace(/[&<>"']/g, function (ch) {
+      return (
+        ch === "&" ? "&amp;" :
+        ch === "<" ? "&lt;" :
+        ch === ">" ? "&gt;" :
+        ch === '"' ? "&quot;" :
+        "&#39;"
+      );
+    });
+  }
+
+  function sanitizeEmailHtml(rawHtml) {
+    return String(rawHtml || "")
+      .replace(/<\s*(script|iframe|object|embed|svg|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+      .replace(/<\s*(script|iframe|object|embed|svg)[^>]*\/?>/gi, "")
+      .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+      .replace(/javascript\s*:/gi, "");
+  }
+
+  function resetClientToGuestState() {
+    authToken = null;
+    clearOnboardingState();
+    localStorage.removeItem('booknexus_token');
+    localStorage.removeItem('bookhive_token');
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('booknexus_user');
+    localStorage.removeItem('bookhive_user');
+    try { sessionStorage.clear(); } catch (e) { }
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      try { window.google.accounts.id.disableAutoSelect(); } catch (e) { }
+    }
+    if (document && document.body && document.body.classList) {
+      document.body.classList.add('nx-guest');
+    }
+    currentUser = {
+      name: "Guest Student",
+      rollNo: "",
+      email: "",
+      dept: "",
+      year: "",
+      phone: "",
+      anonId: "Guest"
+    };
+    window.currentUser = currentUser;
+    window.bnSessionUser = null;
+    window.currentRole = 'student';
+
+    const aLbl = document.getElementById('userAuthLabel');
+    if (aLbl) aLbl.textContent = 'Sign In';
+    const aBtn = document.getElementById('userAuthBtn');
+    if (aBtn) aBtn.setAttribute('onclick', "openModal('authModal')");
+    const pBtn = document.getElementById('profileBtn');
+    if (pBtn) {
+      const span = pBtn.querySelector('span:not(.material-symbols-outlined)');
+      if (span) span.textContent = 'Profile';
+    }
+
+    liveRentals = [];
+    liveTransactions = [];
+    window.transactionsList = [];
+    if (typeof clearDashboardUi === 'function') {
+      try { clearDashboardUi(); } catch (e) { }
+    }
+    if (typeof setUserRole === 'function') {
+      try { setUserRole('student'); } catch (e) { }
+    }
+    if (typeof switchNav === 'function') {
+      try { switchNav('home'); } catch (e) { }
+    }
+    if (typeof renderNavLinks === 'function') {
+      try { renderNavLinks(); } catch (e) { }
+    }
+  }
+
+  // Roster and student identity come strictly from the backend API.
+  const REAL_STUDENTS = [];
+  const COLLEGE_RECORDS = {};
 
   const STUDENT_BY_USN = {};
   const STUDENT_BY_EMAIL = {};
@@ -1793,21 +156,6 @@
     if (s.email) STUDENT_BY_EMAIL[s.email.toLowerCase()] = s;
   });
 
-
-  // Preload into Admin Desk College Records
-  const collegeDbPayload = {
-    files: [{
-      id: "f_sixth_sem_excel",
-      name: "Sixth Semester students - booknexus.xlsx",
-      kind: "student",
-      kindLabel: "Students",
-      at: Date.now(),
-      records: COLLEGE_RECORDS
-    }]
-  };
-  try {
-    localStorage.setItem('bnx_college_db_v1', JSON.stringify(collegeDbPayload));
-  } catch (e) { }
 
   window.REAL_STUDENTS = REAL_STUDENTS;
   window.COLLEGE_RECORDS = COLLEGE_RECORDS;
@@ -1904,55 +252,7 @@
   }
 
   function hookAuth() {
-    // Populate local auth database with all 68 students and their links
-    try {
-      const KEY = 'bnx_auth_v1';
-      let d = {};
-      try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { d = {}; }
-      d.students = d.students || {};
-      d.staff = d.staff || {};
-      d.links = d.links || {};
-      d.fails = d.fails || {};
-
-      // Seed admin and librarian staff credentials if missing
-      if (!d.staff['ADMIN-001']) {
-        d.staff['ADMIN-001'] = {
-          role: "admin",
-          name: "Library Administrator",
-          email: "admin@booknexus.com",
-          salt: "pxFNEOQw3j2rlz6Ovkh+yg==",
-          hash: "q/64yWDpBjYzc9VNbPYlwPnmdVof1C094M6gm5TWxws=",
-          iter: 150000
-        };
-      }
-      d.links['admin@booknexus.com'] = 'ADMIN-001';
-
-      REAL_STUDENTS.forEach(s => {
-        const cleanEm = s.email.toLowerCase();
-        const cleanPhone = s.phone.replace(/\D/g, '').slice(-10);
-        d.links[cleanEm] = s.rollNo;
-        if (cleanPhone) d.links['tel:' + cleanPhone] = s.rollNo;
-        if (!d.students[s.rollNo]) {
-          d.students[s.rollNo] = {
-            name: s.name,
-            email: s.email,
-            loginEmail: s.email,
-            phone: s.phone,
-            rollNo: s.rollNo,
-            usn: s.rollNo,
-            plainPassword: s.rollNo,
-            salt: "pxFNEOQw3j2rlz6Ovkh+yg==",
-            hash: "q/64yWDpBjYzc9VNbPYlwPnmdVof1C094M6gm5TWxws=",
-            iter: 150000,
-            createdAt: Date.now()
-          };
-        }
-      });
-      localStorage.setItem(KEY, JSON.stringify(d));
-    } catch (e) {
-      console.warn('Could not seed bnx_auth_v1:', e.message);
-    }
-
+    // Authentication uses live backend API endpoints; do not seed local demo credentials or password hashes.
     const origOpenModal = window.openModal;
     window.openModal = function (id) {
       const res = origOpenModal ? origOpenModal.apply(this, arguments) : undefined;
@@ -2229,12 +529,12 @@
       QUIZ_QUESTIONS.forEach((Q, qi) => {
         const sel = window.__googleQuizAnswers[qi] || [];
         html += `<div style="background:rgba(243,233,216,0.4);border:1px solid rgba(166,123,125,0.25);border-radius:12px;padding:10px 12px;">
-          <p style="font-weight:700;font-size:12px;margin:0 0 6px;color:var(--nx-ivory,#46282A);">Q${qi + 1}. ${Q.q}</p>
+          <p style="font-weight:700;font-size:12px;margin:0 0 6px;color:var(--nx-ivory,#46282A);">Q${qi + 1}. ${escapeHtml(Q.q)}</p>
           <div style="display:grid;grid-template-columns:1fr;gap:4px;">
             ${Q.opts.map(([optId, optLabel]) => {
           const isSelected = sel.includes(optId);
-          return `<button type="button" class="bnx-quiz-pill" data-qi="${qi}" data-opt="${optId}" style="text-align:left;padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:${isSelected ? '700' : '500'};border:1px solid ${isSelected ? '#C9AE7E' : 'rgba(166,123,125,0.25)'};background:${isSelected ? '#46282A' : 'rgba(255,255,255,0.7)'};color:${isSelected ? '#FDFBF7' : '#3F2528'};cursor:pointer;transition:all 0.15s ease;">
-                <span style="display:inline-block;width:14px;height:14px;line-height:14px;text-align:center;border-radius:50%;font-size:9px;margin-right:6px;background:${isSelected ? '#C9AE7E' : 'rgba(166,123,125,0.2)'};color:${isSelected ? '#1B140D' : 'inherit'};font-weight:700;">${optId.toUpperCase()}</span>${optLabel}
+          return `<button type="button" class="bnx-quiz-pill" data-qi="${qi}" data-opt="${escapeHtml(optId)}" style="text-align:left;padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:${isSelected ? '700' : '500'};border:1px solid ${isSelected ? '#C9AE7E' : 'rgba(166,123,125,0.25)'};background:${isSelected ? '#46282A' : 'rgba(255,255,255,0.7)'};color:${isSelected ? '#FDFBF7' : '#3F2528'};cursor:pointer;transition:all 0.15s ease;">
+                <span style="display:inline-block;width:14px;height:14px;line-height:14px;text-align:center;border-radius:50%;font-size:9px;margin-right:6px;background:${isSelected ? '#C9AE7E' : 'rgba(166,123,125,0.2)'};color:${isSelected ? '#1B140D' : 'inherit'};font-weight:700;">${escapeHtml(optId.toUpperCase())}</span>${escapeHtml(optLabel)}
               </button>`;
         }).join('')}
           </div>
@@ -2257,6 +557,7 @@
             current.push(opt);
           }
           window.__googleQuizAnswers[qi] = current;
+          saveOnboardingDraft({ quizAnswers: window.__googleQuizAnswers });
           renderReadingQuizOnPage3();
         };
       });
@@ -2370,7 +671,7 @@
     }
     window.openGoogleStudentOnboarding = openGoogleStudentOnboarding;
 
-    // Step switching helper
+      // Step switching helper
     window.nxlStep = function (n) {
       const s1 = document.getElementById('nxlS1');
       const s2 = document.getElementById('nxlS2');
@@ -2382,6 +683,9 @@
       const sub = document.getElementById('nxaSub');
       const btn = document.getElementById('nxlNwBtn');
 
+      if (getOnboardingToken()) {
+        saveOnboardingDraft({ step: n });
+      }
       if (n === 1) {
         if (s1) s1.hidden = false;
         if (s2) s2.hidden = true;
@@ -2406,7 +710,7 @@
 
     const origNxlBack = window.nxlBack;
     window.nxlBack = function () {
-      window.__googleOnboardingData = null;
+      clearOnboardingState();
       const nxa = document.getElementById('nxa');
       if (nxa) nxa.classList.remove('nx-roles');
       if (typeof origNxlBack === 'function') {
@@ -2432,10 +736,185 @@
       if (emInput && window.__currentAuthEmail) emInput.value = window.__currentAuthEmail;
     };
 
+    function handleGoogleAuthSuccess(data) {
+      const u = data.data || data.user || {};
+      const token = data.token || u.token || (data.data && data.data.token);
+
+      // If new student or incomplete profile -> launch PAGE 2 (Student Details)
+      if (data.needsOnboarding || u.registrationCompleted === false || u.quizCompleted === false) {
+        if (token) {
+          setOnboardingToken(token);
+          saveOnboardingDraft({
+            flow: 'google',
+            step: 1,
+            email: u.email,
+            name: u.name,
+            usn: u.usn || '',
+            dob: u.dob || '',
+            googleId: u.googleId || ''
+          });
+        }
+        openGoogleStudentOnboarding(u);
+        return;
+      }
+
+      // Returning Google student with complete profile -> DIRECT ONE-CLICK LOGIN TO HOME!
+      authToken = token;
+      localStorage.setItem('booknexus_token', token);
+      localStorage.setItem('currentUser', JSON.stringify(u));
+
+      const studentUsn = u.usn || ('USN-' + (u.email || '').split('@')[0].toUpperCase().slice(0, 8));
+      if (!window.NX_COLLEGE) window.NX_COLLEGE = {};
+      window.NX_COLLEGE[studentUsn] = {
+        usn: studentUsn,
+        name: u.name,
+        email: u.email,
+        dept: u.branch || 'Computer Science',
+        branch: u.branch || 'Computer Science',
+        semester: u.semester || '1',
+        college: u.college || 'Engineering Campus',
+        phone: u.mobile || u.phone || '',
+        dob: u.dob || '',
+        secretId: u.preferredName || u.name.split(' ')[0]
+      };
+
+      currentUser = {
+        name: u.name,
+        rollNo: studentUsn,
+        email: u.email,
+        dept: u.branch || 'Computer Science',
+        year: u.semester || '',
+        phone: u.mobile || u.phone || '',
+        anonId: u.preferredName || u.name.split(' ')[0]
+      };
+      window.currentUser = currentUser;
+
+      if (typeof window.nxLinkUSN === 'function') {
+        window.nxLinkUSN(window.NX_COLLEGE[studentUsn]);
+      }
+
+      if (typeof window.nxSessionSet === 'function') {
+        window.bnSessionUser = u;
+        window.nxSessionSet('student', studentUsn, u.name, u.email);
+      }
+      document.body.classList.remove('nx-guest');
+
+      if (typeof setUserRole === 'function') setUserRole('student');
+      if (typeof switchNav === 'function') switchNav('home');
+      if (typeof renderNavLinks === 'function') renderNavLinks();
+      if (typeof closeModal === 'function') closeModal('authModal');
+      const authModal = document.getElementById('authModal');
+      if (authModal) authModal.classList.add('hidden');
+
+      if (typeof gxRender === 'function') gxRender();
+      if (typeof renderHomeShelf === 'function') renderHomeShelf();
+      if (typeof renderHomeStats === 'function') renderHomeStats();
+
+      // Librarian / admin who signed in with Google on their staff account.
+      if (u.role === 'admin' || u.role === 'librarian') {
+        enterSignedInStaff(u);
+        return;
+      }
+
+      // Authenticated student: straight to the original BookNexus home page directly!
+      enterSignedInStudent(u, `Welcome back, ${u.preferredName || u.name}!`);
+    }
+
+    function renderNumberMatchingModal(challengeData) {
+      const { challengeId, secret, displayedNumber, options } = challengeData;
+      const authModalEl = document.getElementById('authModal');
+      if (authModalEl) {
+        authModalEl.dataset.wasOpenBeforeNumMatch = authModalEl.classList.contains('hidden') ? '0' : '1';
+        authModalEl.classList.add('hidden');
+        authModalEl.style.display = 'none';
+      }
+      let modal = document.getElementById('numberMatchModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'numberMatchModal';
+        modal.className = 'fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+        modal.style.zIndex = '200';
+        modal.innerHTML = `
+          <div class="bg-brand-ivory dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 sm:p-8 relative border border-brand-rosewood/20 dark:border-zinc-800 shadow-2xl text-center">
+            <h3 class="text-xl font-bold mb-2">Google Sign-in Verification</h3>
+            <p class="text-sm text-zinc-600 dark:text-zinc-400 mb-4">Select the number matching your sign-in prompt:</p>
+            <div class="text-4xl font-extrabold text-brand-burgundy dark:text-brand-rosewood mb-6 tracking-wider" id="nxaVNumberMatch">${escapeHtml(displayedNumber)}</div>
+            <div id="nxaNumberMatchOptions" class="grid grid-cols-3 gap-3 mb-4"></div>
+            <p id="nxaNumberMatchErr" class="text-xs text-red-500 hidden mb-3"></p>
+            <button type="button" id="nxaNumberMatchCancel" class="text-xs text-zinc-500 hover:underline">Cancel</button>
+          </div>
+        `;
+        document.body.appendChild(modal);
+      } else {
+        const numEl = document.getElementById('nxaVNumberMatch');
+        if (numEl) numEl.textContent = displayedNumber;
+        modal.classList.remove('hidden');
+        modal.style.zIndex = '200';
+        modal.style.display = 'flex';
+      }
+
+      const optContainer = document.getElementById('nxaNumberMatchOptions');
+      const errEl = document.getElementById('nxaNumberMatchErr');
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+
+      if (optContainer) {
+        optContainer.innerHTML = '';
+        (options || [displayedNumber]).forEach(num => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'py-3 px-4 bg-brand-cream hover:bg-brand-parchment dark:bg-zinc-800 dark:hover:bg-zinc-700 text-lg font-bold rounded-xl transition border border-brand-rosewood/10';
+          btn.textContent = num;
+          btn.onclick = async () => {
+            btn.disabled = true;
+            try {
+              const confirmPayload = { challengeId, secret, selectedNumber: Number(num) };
+              const res = await fetch(`${API_BASE}/auth/student/google/confirm-number`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(confirmPayload)
+              });
+              const cData = await res.json().catch(() => ({}));
+              if (!res.ok || !cData.success) {
+                if (errEl) {
+                  errEl.textContent = cData.message || 'Incorrect number selected.';
+                  errEl.classList.remove('hidden');
+                }
+                btn.disabled = false;
+                return;
+              }
+              modal.classList.add('hidden');
+              modal.style.display = 'none';
+              handleGoogleAuthSuccess(cData);
+            } catch (e) {
+              if (errEl) {
+                errEl.textContent = 'Verification error: ' + e.message;
+                errEl.classList.remove('hidden');
+              }
+              btn.disabled = false;
+            }
+          };
+          optContainer.appendChild(btn);
+        });
+      }
+
+      const cancelBtn = document.getElementById('nxaNumberMatchCancel');
+      if (cancelBtn) {
+        cancelBtn.onclick = () => {
+          modal.classList.add('hidden');
+          modal.style.display = 'none';
+          const authEl = document.getElementById('authModal');
+          if (authEl && authEl.dataset.wasOpenBeforeNumMatch === '1') {
+            authEl.classList.remove('hidden');
+            authEl.style.display = 'flex';
+          }
+        };
+      }
+    }
+
     async function sendGoogleTokenToBackend(payload) {
       try {
         if (typeof showToast === 'function') showToast('Authenticating with Google...', 'info');
-        const res = await fetch(`${API_BASE}/auth/google`, {
+        const res = await fetch(`${API_BASE}/auth/student/google`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -2457,79 +936,14 @@
           return;
         }
 
-        if (data && data.success && data.data) {
-          const u = data.data;
+        // Handle Google Number Matching challenge
+        if (data.challengeId && data.displayedNumber) {
+          renderNumberMatchingModal(data);
+          return;
+        }
 
-          // If new student or incomplete profile -> launch PAGE 2 (Student Details)
-          if (data.needsOnboarding || u.registrationCompleted === false || u.quizCompleted === false) {
-            if (u.token) {
-              authToken = u.token;
-              localStorage.setItem('booknexus_token', u.token);
-            }
-            openGoogleStudentOnboarding(u);
-            return;
-          }
-
-          // Returning Google student with complete profile -> DIRECT ONE-CLICK LOGIN TO HOME!
-          authToken = u.token;
-          localStorage.setItem('booknexus_token', u.token);
-          localStorage.setItem('currentUser', JSON.stringify(u));
-
-          const studentUsn = u.usn || ('USN-' + (u.email || '').split('@')[0].toUpperCase().slice(0, 8));
-          if (!window.NX_COLLEGE) window.NX_COLLEGE = {};
-          window.NX_COLLEGE[studentUsn] = {
-            usn: studentUsn,
-            name: u.name,
-            email: u.email,
-            dept: u.branch || 'Computer Science',
-            branch: u.branch || 'Computer Science',
-            semester: u.semester || '1',
-            college: u.college || 'Engineering Campus',
-            phone: u.mobile || u.phone || '',
-            dob: u.dob || '',
-            secretId: u.preferredName || u.name.split(' ')[0]
-          };
-
-          currentUser = {
-            name: u.name,
-            rollNo: studentUsn,
-            email: u.email,
-            dept: u.branch || 'Computer Science',
-            year: u.semester || '',
-            phone: u.mobile || u.phone || '',
-            anonId: u.preferredName || u.name.split(' ')[0]
-          };
-          window.currentUser = currentUser;
-
-          if (typeof window.nxLinkUSN === 'function') {
-            window.nxLinkUSN(window.NX_COLLEGE[studentUsn]);
-          }
-
-          if (typeof window.nxSessionSet === 'function') {
-            window.bnSessionUser = u;
-            window.nxSessionSet('student', studentUsn, u.name, u.email);
-          }
-          document.body.classList.remove('nx-guest');
-
-          if (typeof setUserRole === 'function') setUserRole('student');
-          if (typeof switchNav === 'function') switchNav('home');
-          if (typeof renderNavLinks === 'function') renderNavLinks();
-          if (typeof closeModal === 'function') closeModal('authModal');
-          const authModal = document.getElementById('authModal');
-          if (authModal) authModal.classList.add('hidden');
-
-          if (typeof gxRender === 'function') gxRender();
-          if (typeof renderHomeShelf === 'function') renderHomeShelf();
-          if (typeof renderHomeStats === 'function') renderHomeStats();
-
-          // Librarian / admin who signed in with Google on their staff account.
-          if (u.role === 'admin' || u.role === 'librarian') {
-            enterSignedInStaff(u);
-            return;
-          }
-
-          // Authenticated student: straight to the original BookNexus home page directly!
-          enterSignedInStudent(u, `Welcome back, ${u.preferredName || u.name}!`);
+        if (data && data.success) {
+          handleGoogleAuthSuccess(data);
         }
       } catch (err) {
         console.warn('Google backend auth error:', err.message);
@@ -2779,7 +1193,6 @@
       if (typeof enterStaff === 'function') {
         try { enterStaff(role, staffId); } catch (e) { }
       } else {
-        if (window.nxSessionSet) window.nxSessionSet(role, staffId, u.name, u.email);
         if (typeof setUserRole === 'function') { try { setUserRole(role); } catch (e) { } }
         window.nxCurStaff = staffId;
         if (typeof closeModal === 'function') { try { closeModal('authModal'); } catch (e) { } }
@@ -2791,6 +1204,8 @@
           }
         }
       }
+      window.currentRole = role;
+      if (window.nxSessionSet) window.nxSessionSet(role, staffId, u.name, u.email);
 
       const nick = (u.name ? u.name.split(' ')[0] : (role === 'admin' ? 'Admin' : 'Librarian')).trim();
       setTimeout(() => {
@@ -2842,46 +1257,23 @@
         }
       } catch (e) { console.warn('Sign-out farewell notice:', e); }
 
-      // 3. Clear session and return to guest homepage
-      authToken = null;
-      window.__googleOnboardingData = null;
-      localStorage.removeItem('booknexus_token');
-      localStorage.removeItem('currentUser');
-      localStorage.removeItem('booknexus_user');
-      sessionStorage.clear();
-      if (window.google && window.google.accounts && window.google.accounts.id) {
-        try { window.google.accounts.id.disableAutoSelect(); } catch (e) { }
-      }
-      document.body.classList.add('nx-guest');
-      currentUser = {
-        name: "Guest Student",
-        rollNo: "",
-        email: "",
-        dept: "",
-        year: "",
-        phone: "",
-        anonId: "Guest"
-      };
-      window.currentUser = currentUser;
-
-      const aLbl = document.getElementById('userAuthLabel');
-      if (aLbl) aLbl.textContent = 'Sign In';
-      const aBtn = document.getElementById('userAuthBtn');
-      if (aBtn) aBtn.setAttribute('onclick', "openModal('authModal')");
-      const pBtn = document.getElementById('profileBtn');
-      if (pBtn) {
-        const span = pBtn.querySelector('span:not(.material-symbols-outlined)');
-        if (span) span.textContent = 'Profile';
+      // 3. Notify backend to revoke tokenVersion before clearing local session
+      const tokenToRevoke = authToken || localStorage.getItem('booknexus_token');
+      if (tokenToRevoke) {
+        try {
+          fetch(`${API_BASE}/auth/logout`, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + tokenToRevoke },
+            keepalive: true,
+          }).catch(() => {});
+        } catch (e) {}
       }
 
-      liveRentals = [];
-      liveTransactions = [];
-      window.transactionsList = [];
-      clearDashboardUi();
-
-      if (typeof setUserRole === 'function') setUserRole('student');
-      if (typeof switchNav === 'function') switchNav('home');
-      if (typeof renderNavLinks === 'function') renderNavLinks();
+      // 4. Clear session and return to guest homepage
+      resetClientToGuestState();
+      if (typeof showToast === 'function') {
+        showToast('Signed out on all your devices.', 'info');
+      }
     }
 
     window.nxSignOut = function (direct) {
@@ -2922,8 +1314,25 @@
 
       const isGoogle = !!window.__googleOnboardingData;
       const kit = typeof K === 'function' ? K() : {
-        clearErrs: () => { },
-        banner: (msg, type) => { if (typeof showToast === 'function') showToast(msg, type === 'bad' ? 'error' : 'info'); },
+        clearErrs: (f) => {
+          if (!f) return;
+          f.querySelectorAll('.nxa-err').forEach(el => { el.textContent = ''; el.hidden = true; });
+          f.querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
+        },
+        banner: (msg, type) => {
+          const b = document.getElementById('nxaBanner');
+          if (b) {
+            if (msg) {
+              b.className = 'nxa-banner ' + (type || 'bad');
+              b.textContent = msg;
+              b.hidden = false;
+            } else {
+              b.textContent = '';
+              b.hidden = true;
+            }
+          }
+          if (msg && typeof showToast === 'function') showToast(msg, type === 'bad' ? 'error' : 'info');
+        },
         fieldErr: (id, msg) => {
           const err = document.getElementById(id + 'E');
           if (err) { err.textContent = msg; err.hidden = false; }
@@ -3001,50 +1410,137 @@
             ? window.__googleOnboardingData.email
             : (document.getElementById('nxlNwEm')?.textContent.split('·')[0].trim() || window.__currentAuthEmail || (document.getElementById('nxlEm')?.value || '').trim().toLowerCase());
 
-          const res = await fetch(`${API_BASE}/auth/register-step1`, {
+          if (isGoogle) {
+            const googleObTok = (window.__googleOnboardingData && window.__googleOnboardingData.token) || getOnboardingToken();
+            const verifyRes = await fetch(`${API_BASE}/auth/onboarding/verify-identity`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(googleObTok ? { 'Authorization': `Bearer ${googleObTok}` } : {})
+              },
+              body: JSON.stringify({
+                name,
+                usn: rawUsn,
+                dob
+              })
+            });
+            const json = await verifyRes.json().catch(() => ({}));
+            if (!verifyRes.ok || !json.success) {
+              if (verifyRes.status === 401) {
+                clearOnboardingState();
+                kit.banner('Your 30-minute sign-up session expired. Please start again.', 'bad');
+                return;
+              }
+              const msg = json.message || 'Verification failed. Please check your details.';
+              if (json.field === 'dob') kit.fieldErr('nxlDob', msg);
+              else if (json.field === 'usn') kit.fieldErr('nxlUsn', msg);
+              else if (json.field === 'name') kit.fieldErr('nxlName', msg);
+              else kit.banner(msg, 'bad');
+              return;
+            }
+
+            setOnboardingToken(googleObTok);
+            window.__googleOnboardingData = Object.assign({}, window.__googleOnboardingData || {}, {
+              email: regEmail,
+              name: (json.data && json.data.name) || name,
+              usn: (json.data && json.data.usn) || rawUsn,
+              dob,
+              password: pw,
+              token: googleObTok
+            });
+
+            window.nxlStep(2);
+            const nickEl = document.getElementById('nxlNick');
+            const defaultNick = ((json.data && json.data.name) || name).split(' ')[0] || '';
+            if (nickEl && !nickEl.value.trim()) {
+              nickEl.value = defaultNick;
+            }
+            saveOnboardingDraft({
+              flow: 'google',
+              step: 2,
+              email: regEmail,
+              name: (json.data && json.data.name) || name,
+              usn: (json.data && json.data.usn) || rawUsn,
+              dob,
+              preferredName: nickEl ? nickEl.value : defaultNick,
+              bio: (document.getElementById('nxlBio')?.value || ''),
+              quizAnswers: window.__googleQuizAnswers
+            });
+            const modalBody = form.closest('.overflow-y-auto') || form;
+            if (modalBody && modalBody.scrollTo) modalBody.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+
+          // 1. Initiate registration verification code via /student/register/start
+          const startRes = await fetch(`${API_BASE}/auth/student/register/start`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: regEmail, usn: rawUsn })
+          });
+          const startJson = await startRes.json().catch(() => ({}));
+          if (!startRes.ok || !startJson.success) {
+            const msg = startJson.message || 'Verification failed. Please check your details.';
+            kit.banner(msg, 'bad');
+            return;
+          }
+
+          // 2. Prompt for verification code
+          let code = window.prompt("A 6-digit verification code was sent to " + regEmail + ". Enter the code to verify your college registration:");
+          code = (code || '').trim();
+          if (!code || !/^\d{6}$/.test(code)) {
+            kit.banner('A valid 6-digit verification code is required to complete registration.', 'bad');
+            return;
+          }
+
+          // 3. Verify code and create incomplete student account via /student/register/verify
+          const verifyRes = await fetch(`${API_BASE}/auth/student/register/verify`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               email: regEmail,
-              name,
               usn: rawUsn,
+              code,
+              name,
               dob,
-              password: pw,
-              confirmPassword: pw2
+              password: pw
             })
           });
-          const json = await res.json().catch(() => ({}));
-          if (!res.ok || !json.success) {
-            const msg = json.message || 'Verification failed. Please check your details.';
-            if (msg.toLowerCase().includes('usn')) {
-              kit.fieldErr('nxlUsn', msg);
-            } else if (msg.toLowerCase().includes('name')) {
-              kit.fieldErr('nxlName', msg);
-            } else if (msg.toLowerCase().includes('birth') || msg.toLowerCase().includes('dob')) {
-              kit.fieldErr('nxlDob', msg);
-            } else if (msg.toLowerCase().includes('password')) {
-              kit.fieldErr('nxlNp', msg);
-            } else {
-              kit.banner(msg, 'bad');
-            }
+          const json = await verifyRes.json().catch(() => ({}));
+          if (!verifyRes.ok || !json.success) {
+            const msg = json.message || 'Verification failed. Please check your code or details.';
+            kit.banner(msg, 'bad');
             return;
           }
 
-          // Save registration state
+          // Save registration state in sessionStorage (survives reload until completion or 30-min expiry)
+          const onboardingToken = json.data?.token || json.onboardingToken;
+          setOnboardingToken(onboardingToken);
           window.__emailRegistrationData = {
             email: regEmail,
-            name: json.data?.name || name,
-            usn: json.data?.usn || rawUsn,
-            dob: json.data?.dob || dob,
-            token: json.data?.token
+            name,
+            usn: rawUsn,
+            dob,
+            token: onboardingToken
           };
 
           // Advance to Step 2 – About You
           window.nxlStep(2);
           const nickEl = document.getElementById('nxlNick');
+          const defaultNick = (json.data?.name || name).split(' ')[0] || '';
           if (nickEl && !nickEl.value.trim()) {
-            nickEl.value = (json.data?.name || name).split(' ')[0] || '';
+            nickEl.value = defaultNick;
           }
+          saveOnboardingDraft({
+            flow: 'email',
+            step: 2,
+            email: regEmail,
+            name,
+            usn: rawUsn,
+            dob,
+            preferredName: nickEl ? nickEl.value : defaultNick,
+            bio: (document.getElementById('nxlBio')?.value || ''),
+            quizAnswers: window.__googleQuizAnswers
+          });
           const modalBody = form.closest('.overflow-y-auto') || form;
           if (modalBody && modalBody.scrollTo) modalBody.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (err) {
@@ -3116,8 +1612,9 @@
 
       try {
         const headers = { 'Content-Type': 'application/json' };
-        if (regData.token) {
-          headers['Authorization'] = `Bearer ${regData.token}`;
+        const obTok = regData.token || getOnboardingToken();
+        if (obTok) {
+          headers['Authorization'] = `Bearer ${obTok}`;
         }
 
         let res = await fetch(targetEndpoint, {
@@ -3127,21 +1624,21 @@
         });
 
         let data = await res.json().catch(() => ({}));
-        if (!res.ok && !isGoogle) {
-          res = await fetch(`${API_BASE}/auth/register`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          data = await res.json().catch(() => ({}));
-        }
 
         if (!res.ok || !data.success) {
-          const errorMsg = data.message || `Registration failed (HTTP ${res.status}).`;
           if (subBtn) {
             subBtn.disabled = false;
             subBtn.textContent = 'Submit / Continue';
           }
+          if (res.status === 401) {
+            clearOnboardingState();
+            const expMsg = 'Your 30-minute sign-up session expired. Please start again.';
+            if (typeof window.nxaView === 'function') window.nxaView('ch');
+            kit.banner(expMsg, 'bad');
+            if (typeof showToast === 'function') showToast(expMsg, 'error');
+            return;
+          }
+          const errorMsg = data.message || `Registration failed (HTTP ${res.status}).`;
           if (data.message && (data.message.toLowerCase().includes('date of birth') || data.message.toLowerCase().includes('dob') || data.message.toLowerCase().includes('birth'))) {
             window.nxlStep(1);
             kit.fieldErr('nxlDob', data.message);
@@ -3199,7 +1696,7 @@
         }
         document.body.classList.remove('nx-guest');
 
-        window.__googleOnboardingData = null;
+        clearOnboardingState();
 
         if (typeof setUserRole === 'function') setUserRole('student');
         if (typeof switchNav === 'function') switchNav('home');
@@ -3420,8 +1917,9 @@
         const data = await res.json().catch(() => ({}));
 
         window.__currentAuthEmail = raw;
+        window.__currentAuthStatus = (res.ok && data && data.success) ? (data.status || '') : '';
 
-        if (res.ok && data && data.success && data.isRegistered) {
+        if (res.ok && data && data.success && (data.status === 'existing' || data.isRegistered === true)) {
           // Existing registered user: show password screen
           const nxaUser = document.getElementById('nxaUser');
           if (nxaUser) nxaUser.hidden = false;
@@ -3444,7 +1942,7 @@
           const usnBadge = document.getElementById('nxlPwUsn');
           const usnRow = document.getElementById('nxlPwUsnRow');
           const usnMissing = document.getElementById('nxlPwUsnMissing');
-          const studentUsn = (data && data.data && data.data.usn) ? String(data.data.usn).trim() : '';
+          const studentUsn = (data && data.data && data.data.usn) ? String(data.data.usn).trim() : (data.maskedUsn ? String(data.maskedUsn).trim() : '');
           window.__currentAuthUsn = studentUsn;
 
           if (studentUsn) {
@@ -3497,11 +1995,11 @@
 
       try {
         const apiBase = window.API_BASE || API_BASE;
-        const res = await fetch(`${apiBase}/auth/login`, {
+        const res = await fetch(`${apiBase}/auth/student/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            identifier: email,
+            email,
             password: pwInput.value
           })
         });
@@ -3633,7 +2131,7 @@
 
       try {
         const apiBase = window.API_BASE || API_BASE;
-        const res = await fetch(`${apiBase}/auth/forgot-password/request-otp`, {
+        const res = await fetch(`${apiBase}/auth/student/forgot-password`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email })
@@ -3676,7 +2174,7 @@
 
       try {
         const apiBase = window.API_BASE || API_BASE;
-        const res = await fetch(`${apiBase}/auth/forgot-password/request-otp`, {
+        const res = await fetch(`${apiBase}/auth/student/forgot-password`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email })
@@ -3719,69 +2217,46 @@
         return;
       }
 
-      const origText = btn ? btn.textContent : 'Verify code';
-      if (btn) { btn.disabled = true; btn.textContent = 'Verifying…'; }
+      window.__fpCode = otp;
 
-      try {
-        const apiBase = window.API_BASE || API_BASE;
-        const res = await fetch(`${apiBase}/auth/forgot-password/verify-otp`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: window.__fpEmail, otp })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) {
-          const msg = data.message || 'Invalid verification code.';
-          if (errEl) { errEl.textContent = msg; errEl.hidden = false; }
-          if (otpInput) { otpInput.focus(); otpInput.select(); }
-          return;
-        }
+      // Ensure ALL other forms are strictly hidden
+      ['nxaVCh', 'nxaVPh', 'nxaVIn', 'nxaVUp', 'nxaVPw', 'nxaVNew'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.hidden = true; el.style.display = 'none'; }
+      });
 
-        window.__fpResetToken = data.resetToken;
+      const fpForm = document.getElementById('nxaVFp');
+      if (fpForm) { fpForm.hidden = false; fpForm.style.display = 'block'; }
 
-        // Ensure ALL other forms are strictly hidden
-        ['nxaVCh', 'nxaVPh', 'nxaVIn', 'nxaVUp', 'nxaVPw', 'nxaVNew'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) { el.hidden = true; el.style.display = 'none'; }
-        });
+      const s1 = document.getElementById('fpS1'); if (s1) { s1.hidden = true; s1.style.display = 'none'; }
+      const s2 = document.getElementById('fpS2'); if (s2) { s2.hidden = true; s2.style.display = 'none'; }
+      const s3 = document.getElementById('fpS3'); if (s3) { s3.hidden = false; s3.style.display = 'block'; }
 
-        const fpForm = document.getElementById('nxaVFp');
-        if (fpForm) { fpForm.hidden = false; fpForm.style.display = 'block'; }
+      // Populate read-only email and USN
+      const resetEm = document.getElementById('fpResetEm');
+      if (resetEm) resetEm.textContent = window.__fpEmail || '';
 
-        const s1 = document.getElementById('fpS1'); if (s1) { s1.hidden = true; s1.style.display = 'none'; }
-        const s2 = document.getElementById('fpS2'); if (s2) { s2.hidden = true; s2.style.display = 'none'; }
-        const s3 = document.getElementById('fpS3'); if (s3) { s3.hidden = false; s3.style.display = 'block'; }
-
-        // Populate read-only email and USN
-        const resetEm = document.getElementById('fpResetEm');
-        if (resetEm) resetEm.textContent = window.__fpEmail || '';
-
-        const resetUsn = document.getElementById('fpResetUsn');
-        const resetUsnRow = document.getElementById('fpResetUsnRow');
-        const savedUsn = window.__currentAuthUsn || (document.getElementById('nxlPwUsn')?.textContent || '').trim();
-        if (savedUsn && resetUsn) {
-          resetUsn.textContent = savedUsn;
-          if (resetUsnRow) resetUsnRow.style.display = 'flex';
-        } else if (resetUsnRow) {
-          resetUsnRow.style.display = 'none';
-        }
-
-        const h3 = document.querySelector('#authModal h3'); if (h3) h3.textContent = 'Reset Password';
-        const sub = document.getElementById('nxaSub'); if (sub) sub.textContent = 'Enter your new password below.';
-
-        if (typeof window.nxAuthKit === 'object' && window.nxAuthKit.mountRules) {
-          window.nxAuthKit.mountRules('fpPw', 'fpPwX');
-        }
-
-        const pwInput = document.getElementById('fpPw');
-        if (pwInput) { pwInput.value = ''; setTimeout(() => pwInput.focus(), 60); }
-        const pw2Input = document.getElementById('fpPw2');
-        if (pw2Input) { pw2Input.value = ''; }
-      } catch (err) {
-        if (errEl) { errEl.textContent = 'Network error. Please try again.'; errEl.hidden = false; }
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = origText; }
+      const resetUsn = document.getElementById('fpResetUsn');
+      const resetUsnRow = document.getElementById('fpResetUsnRow');
+      const savedUsn = window.__currentAuthUsn || (document.getElementById('nxlPwUsn')?.textContent || '').trim();
+      if (savedUsn && resetUsn) {
+        resetUsn.textContent = savedUsn;
+        if (resetUsnRow) resetUsnRow.style.display = 'flex';
+      } else if (resetUsnRow) {
+        resetUsnRow.style.display = 'none';
       }
+
+      const h3 = document.querySelector('#authModal h3'); if (h3) h3.textContent = 'Reset Password';
+      const sub = document.getElementById('nxaSub'); if (sub) sub.textContent = 'Enter your new password below.';
+
+      if (typeof window.nxAuthKit === 'object' && window.nxAuthKit.mountRules) {
+        window.nxAuthKit.mountRules('fpPw', 'fpPwX');
+      }
+
+      const pwInput = document.getElementById('fpPw');
+      if (pwInput) { pwInput.value = ''; setTimeout(() => pwInput.focus(), 60); }
+      const pw2Input = document.getElementById('fpPw2');
+      if (pw2Input) { pw2Input.value = ''; }
     };
 
     window.nxaFpResetPassword = async function (e) {
@@ -3822,14 +2297,13 @@
 
       try {
         const apiBase = window.API_BASE || API_BASE;
-        const res = await fetch(`${apiBase}/auth/forgot-password/reset-password`, {
+        const res = await fetch(`${apiBase}/auth/student/reset-password`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             email: window.__fpEmail,
-            resetToken: window.__fpResetToken,
-            newPassword: pw,
-            confirmPassword: pw2
+            code: window.__fpCode,
+            password: pw
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -3900,21 +2374,6 @@
           authToken = rec.token;
           localStorage.setItem('booknexus_token', authToken);
           return origFinishStudent.apply(this, arguments);
-        }
-        if (rec && (rec.usn || rec.email)) {
-          fetch(`${API_BASE}/auth/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identifier: rec.usn || rec.email, password: rec.usn || 'student123' })
-          }).then(r => r.json()).then(data => {
-            if (data && data.success && data.data && data.data.token) {
-              authToken = data.data.token;
-              localStorage.setItem('booknexus_token', authToken);
-              console.log('✅ Student synced with backend API! Token saved.');
-            }
-          }).catch((err) => {
-            console.warn('API sync notice:', err.message);
-          });
         }
         return origFinishStudent.apply(this, arguments);
       };
@@ -4028,6 +2487,7 @@
           btn.innerHTML = `<span class="w-4 h-4 rounded-full border border-current flex items-center justify-center text-[10px] shrink-0 ${isSelected ? 'bg-brand-rosewood text-white' : ''}">${opt.key.toUpperCase()}</span><span class="truncate">${opt.text}</span>`;
           btn.onclick = () => {
             answerStore[idx] = opt.key;
+            saveOnboardingDraft({ obQuizAnswers: window.__obQuizAnswers, suQuizAnswers: window.__suQuizAnswers });
             const errEl = document.getElementById(errorId);
             if (errEl) errEl.hidden = true;
             renderInteractiveQuiz(containerId, progressId, errorId, answerStore);
@@ -4084,10 +2544,10 @@
       if (btn) { btn.disabled = true; btn.textContent = 'Authenticating…'; }
 
       try {
-        const res = await fetch(`${API_BASE}/auth/login`, {
+        const res = await fetch(`${API_BASE}/auth/student/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ identifier: usn, password: pw })
+          body: JSON.stringify({ email: usn, password: pw })
         });
         const json = await res.json();
 
@@ -4116,7 +2576,8 @@
           return;
         } else if (json.needsOnboarding) {
           // Incomplete student account -> redirect to complete onboarding
-          window.__onboardingToken = json.data?.token || '';
+          setOnboardingToken(json.data?.token || '');
+          saveOnboardingDraft({ flow: 'onboard', usn });
           if (document.getElementById('obUsn')) document.getElementById('obUsn').value = usn;
           if (typeof window.nxaView === 'function') window.nxaView('onboard');
           if (typeof showToast === 'function') showToast('Please complete student onboarding and reading quiz.', 'info');
@@ -4217,14 +2678,71 @@
           quizAnswers: window.__suQuizAnswers
         };
 
-        const res = await fetch(`${API_BASE}/auth/register`, {
+        // 1. Initiate registration verification code via /student/register/start
+        const startRes = await fetch(`${API_BASE}/auth/student/register/start`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ email, usn })
         });
-        const json = await res.json();
+        const startJson = await startRes.json().catch(() => ({}));
+        if (!startRes.ok || !startJson.success) {
+          if (banner) {
+            banner.className = 'nxa-banner bad';
+            banner.textContent = startJson.message || 'Registration start failed.';
+            banner.hidden = false;
+          }
+          return;
+        }
+
+        // 2. Prompt for verification code
+        let code = window.prompt("A 6-digit verification code was sent to " + email + ". Enter the code to verify your college registration:");
+        code = (code || '').trim();
+        if (!code || !/^\d{6}$/.test(code)) {
+          if (banner) {
+            banner.className = 'nxa-banner bad';
+            banner.textContent = 'A valid 6-digit verification code is required to complete registration.';
+            banner.hidden = false;
+          }
+          return;
+        }
+
+        // 3. Verify code via /student/register/verify
+        const verifyRes = await fetch(`${API_BASE}/auth/student/register/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, usn, code, name, dob, password: pw })
+        });
+        const verifyJson = await verifyRes.json().catch(() => ({}));
+        if (!verifyRes.ok || !verifyJson.success) {
+          if (banner) {
+            banner.className = 'nxa-banner bad';
+            banner.textContent = verifyJson.message || 'Verification failed. Please check your code.';
+            banner.hidden = false;
+          }
+          return;
+        }
+
+        const onboardingToken = verifyJson.data?.token || verifyJson.onboardingToken;
+        setOnboardingToken(onboardingToken);
+
+        // 4. Complete registration via /register-step2
+        const defaultQuiz = { 0: ["a"], 1: ["a"], 2: ["a"], 3: ["a"], 4: ["a"], 5: ["a"] };
+        const step2Res = await fetch(`${API_BASE}/auth/register-step2`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + onboardingToken
+          },
+          body: JSON.stringify({
+            preferredName: name.split(' ')[0] || 'Reader',
+            bio: 'Student at ' + college,
+            quizAnswers: window.__suQuizAnswers || defaultQuiz
+          })
+        });
+        const json = await step2Res.json().catch(() => ({}));
 
         if (json.success && json.data) {
+          clearOnboardingState();
           const studentData = json.data.user || json.data;
           authToken = json.data.token || '';
           localStorage.setItem('booknexus_token', authToken);
@@ -4297,11 +2815,11 @@
         return;
       }
 
-      const token = window.__onboardingToken || localStorage.getItem('booknexus_onboarding_token') || authToken;
+      const token = getOnboardingToken() || authToken;
       if (!token) {
         if (banner) {
           banner.className = 'nxa-banner bad';
-          banner.textContent = 'Session expired. Please sign in with Google again.';
+          banner.textContent = 'Your 30-minute sign-up session expired. Please start again.';
           banner.hidden = false;
         }
         return;
@@ -4330,6 +2848,7 @@
         const json = await res.json();
 
         if (json.success && json.data) {
+          clearOnboardingState();
           const studentData = json.data.user || json.data;
           authToken = json.data.token || token;
           localStorage.setItem('booknexus_token', authToken);
@@ -4369,7 +2888,230 @@
       }
     };
 
-    // Staff role-login is handled centrally by window.nxaDoSt connected to /api/auth/role-login
+    window.nxaRole = function (r) {
+      const role = r || 'student';
+      if (role !== 'student' && !window.__currentAuthEmail) {
+        if (typeof window.nxaView === 'function') window.nxaView('ch');
+        return;
+      }
+      const nxa = document.getElementById('nxa');
+      if (nxa && window.__currentAuthEmail) nxa.classList.add('nx-roles');
+      window.nxaR = role;
+      document.querySelectorAll('#nxa .nxa-seg button').forEach(b => {
+        b.setAttribute('aria-pressed', b.dataset.r === role ? 'true' : 'false');
+      });
+      const nxaUser = document.getElementById('nxaUser');
+      const nxaStaff = document.getElementById('nxaStaff');
+      const nxaRp = document.getElementById('nxaRp');
+      const rpEm = document.getElementById('nxlRpEm');
+      if (rpEm && window.__currentAuthEmail) rpEm.textContent = window.__currentAuthEmail;
+      const banner = document.getElementById('nxaBanner');
+      if (banner) { banner.hidden = true; banner.textContent = ''; }
+      if (role === 'student') {
+        if (nxaUser) { nxaUser.hidden = false; nxaUser.style.display = 'block'; }
+        if (nxaStaff) { nxaStaff.hidden = true; nxaStaff.style.display = 'none'; }
+        if (nxaRp) nxaRp.hidden = true;
+        if (window.__currentAuthEmail && typeof window.nxlEmail === 'function') {
+          const pwForm = document.getElementById('nxaVPw');
+          const nwForm = document.getElementById('nxaVNew');
+          if (pwForm && window.__currentAuthStatus === 'existing') {
+            pwForm.hidden = false; pwForm.style.display = 'block';
+            if (nwForm) { nwForm.hidden = true; nwForm.style.display = 'none'; }
+          } else if (nwForm) {
+            nwForm.hidden = false; nwForm.style.display = 'block';
+            if (pwForm) { pwForm.hidden = true; pwForm.style.display = 'none'; }
+          }
+        }
+        return;
+      }
+      if (nxaUser) { nxaUser.hidden = true; nxaUser.style.display = 'none'; }
+      if (nxaStaff) { nxaStaff.hidden = false; nxaStaff.style.display = 'block'; }
+      if (nxaRp) nxaRp.hidden = false;
+      const stV1 = document.getElementById('nxaVSt');
+      const stV2 = document.getElementById('nxaVSt2');
+      const stFp = document.getElementById('stFp');
+      if (stV1) { stV1.hidden = false; stV1.style.display = 'block'; }
+      if (stV2) stV2.hidden = true;
+      if (stFp) stFp.hidden = true;
+      const roleTitle = role === 'librarian' ? 'Librarian' : 'Admin';
+      const h3 = document.querySelector('#authModal h3');
+      if (h3) h3.textContent = roleTitle + ' Sign In';
+      const sub = document.getElementById('nxaSub');
+      if (sub) sub.textContent = role === 'librarian' ? 'Open the Librarian desk to record borrows, returns and fines.' : 'Open the Admin desk to manage users, rentals and escrow.';
+      const stGo = document.getElementById('stGo');
+      if (stGo) stGo.textContent = 'Sign in as ' + roleTitle;
+      const stId = document.getElementById('stId');
+      if (stId) { stId.placeholder = role === 'librarian' ? 'e.g. LIB-001' : 'e.g. ADMIN-001'; stId.focus(); }
+    };
+
+    // Staff role-login is handled centrally by window.nxaDoSt
+    window.nxaDoSt = async function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      const idInput = document.getElementById('stId');
+      const pwInput = document.getElementById('stPw');
+      const errEl = document.getElementById('stIdE');
+      const pwErrEl = document.getElementById('stPwE');
+      const btn = document.getElementById('stGo');
+      const banner = document.getElementById('nxaBanner');
+
+      if (errEl) errEl.hidden = true;
+      if (pwErrEl) pwErrEl.hidden = true;
+      if (banner) { banner.hidden = true; banner.textContent = ''; }
+
+      const rawId = (idInput ? idInput.value : '').trim();
+      const pw = pwInput ? pwInput.value : '';
+      const role = window.nxaR || 'librarian';
+
+      if (!rawId) {
+        if (errEl) { errEl.textContent = 'Enter your staff ID or college email.'; errEl.hidden = false; }
+        return;
+      }
+      if (!pw) {
+        if (pwErrEl) { pwErrEl.textContent = 'Enter your password.'; pwErrEl.hidden = false; }
+        return;
+      }
+
+      const origText = btn ? btn.textContent : 'Sign in';
+      if (btn) { btn.disabled = true; btn.textContent = 'Signing in…'; }
+
+      try {
+        const isEmail = rawId.includes('@');
+        const email = isEmail ? rawId.toLowerCase() : (window.__currentAuthEmail || `${rawId.toLowerCase()}@college.edu`);
+        const isAdm = role === 'admin' || rawId.toUpperCase().startsWith('ADM');
+        const endpoint = isAdm ? `${API_BASE}/auth/admin/login` : `${API_BASE}/auth/librarian/login`;
+        const payload = isAdm
+          ? { email, adminId: rawId, password: pw }
+          : { email, librarianId: rawId, password: pw };
+
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data.success) {
+          const msg = (data && data.message) || 'Invalid staff credentials.';
+          if (pwErrEl) { pwErrEl.textContent = msg; pwErrEl.hidden = false; }
+          return;
+        }
+
+        const u = data.data;
+        authToken = u.token;
+        localStorage.setItem('booknexus_token', u.token);
+        localStorage.setItem('currentUser', JSON.stringify(u));
+        enterSignedInStaff(u);
+      } catch (err) {
+        if (banner) {
+          banner.className = 'nxa-banner bad';
+          banner.textContent = 'Sign-in failed: ' + (err.message || 'unexpected error');
+          banner.hidden = false;
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = origText; }
+      }
+    };
+
+    function checkSetPasswordHash() {
+      const hash = window.location.hash || '';
+      const match = hash.match(/^#set-password=([a-f0-9]{64})/i);
+      if (match) {
+        const token = match[1];
+        try {
+          history.replaceState(null, "", window.location.pathname + window.location.search);
+        } catch (e) {}
+        openSetPasswordModal(token);
+      }
+    }
+
+    function openSetPasswordModal(token) {
+      let modal = document.getElementById('setPasswordModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'setPasswordModal';
+        modal.className = 'fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+        modal.style.zIndex = '200';
+        modal.innerHTML = `
+          <div class="bg-brand-ivory dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 sm:p-8 relative border border-brand-rosewood/20 dark:border-zinc-800 shadow-2xl">
+            <h3 class="text-xl font-bold mb-2 text-center text-brand-burgundy dark:text-brand-rosewood">Set Your Account Password</h3>
+            <p class="text-sm text-zinc-600 dark:text-zinc-400 mb-6 text-center">Enter a new secure password (at least 8 characters).</p>
+            <form id="setPasswordForm" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider mb-1 text-zinc-500">New Password</label>
+                <input type="password" id="setPwInput" class="w-full px-3 py-2 border rounded-xl dark:bg-zinc-800 dark:border-zinc-700 bg-white" required minlength="8" maxlength="72">
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider mb-1 text-zinc-500">Confirm Password</label>
+                <input type="password" id="setPwConfirmInput" class="w-full px-3 py-2 border rounded-xl dark:bg-zinc-800 dark:border-zinc-700 bg-white" required minlength="8" maxlength="72">
+              </div>
+              <p id="setPwErr" class="text-xs text-red-500 hidden"></p>
+              <p id="setPwSuccess" class="text-xs text-emerald-600 hidden"></p>
+              <button type="submit" id="setPwSubmitBtn" class="w-full py-2.5 px-4 bg-brand-burgundy hover:bg-brand-burgundy/90 text-white font-bold rounded-xl transition">Save Password</button>
+            </form>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        const form = document.getElementById('setPasswordForm');
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const p1 = document.getElementById('setPwInput').value;
+          const p2 = document.getElementById('setPwConfirmInput').value;
+          const errEl = document.getElementById('setPwErr');
+          const succEl = document.getElementById('setPwSuccess');
+          const btn = document.getElementById('setPwSubmitBtn');
+
+          errEl.classList.add('hidden');
+          succEl.classList.add('hidden');
+
+          if (p1 !== p2) {
+            errEl.textContent = 'Passwords do not match.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          btn.disabled = true;
+          btn.textContent = 'Saving…';
+          try {
+            const res = await fetch(`${API_BASE}/auth/set-password`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ token, password: p1 })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+              errEl.textContent = data.message || 'Failed to set password. Link may be expired.';
+              errEl.classList.remove('hidden');
+              btn.disabled = false;
+              btn.textContent = 'Save Password';
+              return;
+            }
+
+            succEl.textContent = 'Password set successfully! Opening sign-in…';
+            succEl.classList.remove('hidden');
+            setTimeout(() => {
+              modal.classList.add('hidden');
+              modal.style.display = 'none';
+              if (typeof openModal === 'function') openModal('authModal');
+            }, 1500);
+          } catch (err) {
+            errEl.textContent = err.message || 'Network error.';
+            errEl.classList.remove('hidden');
+            btn.disabled = false;
+            btn.textContent = 'Save Password';
+          }
+        };
+      } else {
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('load', checkSetPasswordHash);
+      window.addEventListener('hashchange', checkSetPasswordHash);
+      checkSetPasswordHash();
+    }
   }
 
   function hookRentalBlockchain() {
@@ -4379,8 +3121,8 @@
 
       try {
         const book = booksData.find(b => b.id === bookId);
-        const bookMongoId = (book && book.backendId) ? book.backendId : '6ad83761ebf9a8210e0f276b';
-        if (authToken) {
+        const bookMongoId = (book && book.backendId) ? book.backendId : null;
+        if (authToken && bookMongoId) {
           const res = await fetch(`${API_BASE}/rentals`, {
             method: 'POST',
             headers: {
@@ -4421,10 +3163,10 @@
     const bodyEl = document.getElementById('emailPreviewBody');
 
     if (subjEl) subjEl.textContent = notif.subject || notif.title || 'Email Notification';
-    if (recipEl) recipEl.textContent = 'To: ' + (notif.userEmail || (currentUser && currentUser.email) || 'scholar@univ.edu');
+    if (recipEl) recipEl.textContent = 'To: ' + (notif.userEmail || (currentUser && currentUser.email) || '');
     if (dateEl) dateEl.textContent = notif.createdAt ? new Date(notif.createdAt).toLocaleString() : 'Just now';
     if (bodyEl) {
-      bodyEl.innerHTML = notif.html || `<p>${notif.preview || notif.title}</p>`;
+      bodyEl.innerHTML = notif.html ? sanitizeEmailHtml(notif.html) : `<p>${escapeHtml(notif.preview || notif.title)}</p>`;
     }
     if (modal) {
       modal.classList.remove('hidden');
@@ -4433,8 +3175,9 @@
   };
 
   window.testAllEmailNotifications = async function () {
+    const token = getAuthToken();
     const targetEmail = (currentUser && currentUser.email) ? currentUser.email : '';
-    if (!targetEmail) {
+    if (!token || !targetEmail) {
       if (typeof showToast === 'function') showToast('Please sign in to send email notifications.', 'warning');
       return;
     }
@@ -4444,7 +3187,10 @@
     try {
       const res = await fetch(`${API_BASE}/notifications/test-all`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
         body: JSON.stringify({ email: targetEmail, name: targetName })
       });
       const data = await res.json();
@@ -4461,8 +3207,15 @@
 
   async function fetchLiveNotifications() {
     try {
-      const email = (currentUser && currentUser.email) ? currentUser.email : '';
-      const res = await fetch(`${API_BASE}/notifications${email ? '?email=' + encodeURIComponent(email) : ''}`);
+      const token = getAuthToken();
+      if (!token) {
+        cachedNotifications = [];
+        return;
+      }
+      const res = await fetch(`${API_BASE}/notifications`, {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      if (!res.ok) return;
       const json = await res.json();
       if (json && json.success && Array.isArray(json.data)) {
         cachedNotifications = json.data;
@@ -4491,12 +3244,18 @@
         if (c) {
           const typeIcons = {
             sign_in: { icon: 'lock', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', label: 'Sign-In Alert' },
+            welcome: { icon: 'waving_hand', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', label: 'Welcome' },
             book_buying: { icon: 'shopping_bag', color: 'text-amber-800 bg-amber-50 border-amber-200', label: 'Order Placed' },
-            pending: { icon: 'hourglass_empty', color: 'text-amber-600 bg-amber-50 border-amber-200', label: 'Pending Status' },
-            accepted: { icon: 'check_circle', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', label: 'Book Accepted' },
+            rental_request: { icon: 'hourglass_empty', color: 'text-amber-600 bg-amber-50 border-amber-200', label: 'Rental Requested' },
+            rental_rejected: { icon: 'cancel', color: 'text-rose-700 bg-rose-50 border-rose-200', label: 'Request Declined' },
+            pending: { icon: 'hourglass_empty', color: 'text-amber-600 bg-amber-50 border-amber-200', label: 'Requested' },
+            accepted: { icon: 'check_circle', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', label: 'Approved' },
             otp: { icon: 'key', color: 'text-amber-700 bg-amber-50 border-amber-200', label: 'Pickup OTP' },
-            successfully_received: { icon: 'menu_book', color: 'text-blue-700 bg-blue-50 border-blue-200', label: 'Book Received' },
-            penalty: { icon: 'warning', color: 'text-rose-700 bg-rose-50 border-rose-200', label: 'Late Penalty' },
+            successfully_received: { icon: 'menu_book', color: 'text-blue-700 bg-blue-50 border-blue-200', label: 'Received' },
+            return_requested: { icon: 'assignment_return', color: 'text-amber-700 bg-amber-50 border-amber-200', label: 'Return Requested' },
+            return_confirmed: { icon: 'assignment_turned_in', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', label: 'Returned' },
+            penalty: { icon: 'warning', color: 'text-rose-700 bg-rose-50 border-rose-200', label: 'Overdue Penalty' },
+            overdue_notice: { icon: 'warning', color: 'text-rose-700 bg-rose-50 border-rose-200', label: 'Overdue Notice' },
             completed: { icon: 'verified', color: 'text-emerald-800 bg-emerald-50 border-emerald-200', label: 'Completed' },
           };
 
@@ -4518,15 +3277,15 @@
               <div onclick="window.openEmailPreview(${idx})" class="p-3 rounded-xl bg-white dark:bg-brand-darkCard border border-brand-rosewood/15 hover:border-brand-rosewood/40 shadow-sm cursor-pointer transition-all hover:-translate-y-0.5 space-y-1.5">
                 <div class="flex items-center justify-between gap-1">
                   <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${conf.color}">
-                    <span class="material-symbols-outlined text-[11px]">${conf.icon}</span>
-                    ${conf.label}
+                    <span class="material-symbols-outlined text-[11px]">${escapeHtml(conf.icon)}</span>
+                    ${escapeHtml(conf.label)}
                   </span>
-                  <span class="text-[10px] text-gray-400 font-medium">${timeStr}</span>
+                  <span class="text-[10px] text-gray-400 font-medium">${escapeHtml(timeStr)}</span>
                 </div>
-                <h4 class="font-bold text-xs text-brand-rosewood dark:text-white line-clamp-1">${n.title}</h4>
-                <p class="text-[11px] text-gray-600 dark:text-gray-300 line-clamp-2">${n.preview || n.subject}</p>
+                <h4 class="font-bold text-xs text-brand-rosewood dark:text-white line-clamp-1">${escapeHtml(n.title)}</h4>
+                <p class="text-[11px] text-gray-600 dark:text-gray-300 line-clamp-2">${escapeHtml(n.preview || n.subject)}</p>
                 <div class="flex justify-between items-center pt-1 text-[10px] text-brand-rosewood dark:text-brand-dustyRose font-bold">
-                  <span>To: ${n.userEmail}</span>
+                  <span>To: ${escapeHtml(n.userEmail)}</span>
                   <span class="inline-flex items-center gap-0.5 underline">View Full Email &rarr;</span>
                 </div>
               </div>
@@ -4613,7 +3372,7 @@
           <div class="flex items-center justify-between p-3 rounded-xl bg-brand-parchment dark:bg-brand-darkSurface border border-brand-rosewood/15 text-xs">
             <div>
               <span class="text-[10px] uppercase font-bold text-gray-500 block">Campus UPI ID</span>
-              <span id="upiModalPayeeVpa" class="font-mono font-bold text-brand-rosewood dark:text-white">booknexus.library@okhdfcbank</span>
+              <span id="upiModalPayeeVpa" class="font-mono font-bold text-brand-rosewood dark:text-white">Not configured</span>
             </div>
             <button type="button" onclick="window.copyCampusUpiId()" class="px-3 py-1.5 rounded-full bg-brand-rosewood text-white text-[11px] font-bold hover:bg-brand-rosewoodHover transition-colors flex items-center gap-1 shadow-sm">
               <span class="material-symbols-outlined text-sm">content_copy</span> Copy
@@ -4876,7 +3635,7 @@
       case 'initiated':
         return `<span class="inline-flex items-center gap-1 bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-300">Initiated</span>`;
       case 'pending':
-        return `<span class="inline-flex items-center gap-1 bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-300" title="UTR: ${utr || ''}">⏳ Pending Verification</span>`;
+        return `<span class="inline-flex items-center gap-1 bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-300" title="UTR: ${escapeHtml(utr || '')}">⏳ Pending Verification</span>`;
       case 'successful':
         return `<span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-300">✓ Successful</span>`;
       case 'rejected':
@@ -4884,7 +3643,7 @@
       case 'refunded':
         return `<span class="inline-flex items-center gap-1 bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200 text-[10px] font-bold px-2 py-0.5 rounded-full border border-purple-300">↺ Refunded</span>`;
       default:
-        return `<span class="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded">${status}</span>`;
+        return `<span class="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded">${escapeHtml(status)}</span>`;
     }
   }
 
@@ -4942,16 +3701,17 @@
     tbody.innerHTML = liveTransactions.map(t => {
       const bTitle = t.book?.title || t.type?.replace(/_/g, ' ') || 'Library Material';
       const dateStr = new Date(t.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      const safeRef = escapeHtml(t.transactionRef);
       return `
         <tr class="hover:bg-brand-parchment/50">
-          <td class="py-3 px-4 font-mono font-bold">${t.transactionRef}</td>
-          <td class="py-3 px-4 font-bold">${bTitle}</td>
-          <td class="py-3 px-4"><span class="bg-brand-rosewood/10 text-brand-rosewood text-[10px] font-bold px-2 py-0.5 rounded uppercase">${t.type?.replace(/_/g, ' ')}</span></td>
-          <td class="py-3 px-4">${dateStr}</td>
+          <td class="py-3 px-4 font-mono font-bold">${safeRef}</td>
+          <td class="py-3 px-4 font-bold">${escapeHtml(bTitle)}</td>
+          <td class="py-3 px-4"><span class="bg-brand-rosewood/10 text-brand-rosewood text-[10px] font-bold px-2 py-0.5 rounded uppercase">${escapeHtml(t.type?.replace(/_/g, ' '))}</span></td>
+          <td class="py-3 px-4">${escapeHtml(dateStr)}</td>
           <td class="py-3 px-4 font-bold text-brand-rosewood">₹${Number(t.amount).toFixed(2)}</td>
           <td class="py-3 px-4">${getStatusBadge(t.status, t.gatewayReference)}</td>
           <td class="py-3 px-4 text-right">
-            <button onclick="previewReceipt('${t.transactionRef}')" class="text-xs font-bold text-brand-rosewood hover:underline">View Receipt</button>
+            <button onclick="previewReceipt('${safeRef}')" class="text-xs font-bold text-brand-rosewood hover:underline">View Receipt</button>
           </td>
         </tr>
       `;
@@ -4978,23 +3738,24 @@
       const bTitle = t.book?.title || t.type?.replace(/_/g, ' ') || 'Library Material';
       const dateStr = new Date(t.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
       const isPending = t.status === 'pending';
+      const safeRef = escapeHtml(t.transactionRef);
       return `
         <tr class="hover:bg-brand-parchment/50">
-          <td class="py-3 px-4 font-mono font-bold">${t.transactionRef}</td>
-          <td class="py-3 px-4 font-bold">${bTitle}<br><span class="text-[10px] text-gray-500 font-normal">Student: ${t.user?.name || 'Student'} (${t.user?.usn || ''})</span></td>
-          <td class="py-3 px-4"><span class="bg-brand-rosewood/10 text-brand-rosewood text-[10px] font-bold px-2 py-0.5 rounded uppercase">${t.type?.replace(/_/g, ' ')}</span></td>
-          <td class="py-3 px-4">${dateStr}</td>
+          <td class="py-3 px-4 font-mono font-bold">${safeRef}</td>
+          <td class="py-3 px-4 font-bold">${escapeHtml(bTitle)}<br><span class="text-[10px] text-gray-500 font-normal">Student: ${escapeHtml(t.user?.name || 'Student')} (${escapeHtml(t.user?.usn || '')})</span></td>
+          <td class="py-3 px-4"><span class="bg-brand-rosewood/10 text-brand-rosewood text-[10px] font-bold px-2 py-0.5 rounded uppercase">${escapeHtml(t.type?.replace(/_/g, ' '))}</span></td>
+          <td class="py-3 px-4">${escapeHtml(dateStr)}</td>
           <td class="py-3 px-4 font-bold text-brand-rosewood">₹${Number(t.amount).toFixed(2)}</td>
           <td class="py-3 px-4">
             ${getStatusBadge(t.status, t.gatewayReference)}
-            ${t.gatewayReference ? `<div class="text-[10px] font-mono text-gray-500 mt-0.5">UTR: ${t.gatewayReference}</div>` : ''}
+            ${t.gatewayReference ? `<div class="text-[10px] font-mono text-gray-500 mt-0.5">UTR: ${escapeHtml(t.gatewayReference)}</div>` : ''}
           </td>
           <td class="py-3 px-4 text-right space-x-1">
             ${isPending ? `
-              <button onclick="window.librarianVerifyPayment('${t.transactionRef}', ${t.amount})" class="px-2 py-1 bg-emerald-700 text-white rounded text-[11px] font-bold hover:bg-emerald-800">Verify</button>
-              <button onclick="window.librarianRejectPayment('${t.transactionRef}')" class="px-2 py-1 bg-rose-700 text-white rounded text-[11px] font-bold hover:bg-rose-800">Reject</button>
+              <button onclick="window.librarianVerifyPayment('${safeRef}', ${Number(t.amount)})" class="px-2 py-1 bg-emerald-700 text-white rounded text-[11px] font-bold hover:bg-emerald-800">Verify</button>
+              <button onclick="window.librarianRejectPayment('${safeRef}')" class="px-2 py-1 bg-rose-700 text-white rounded text-[11px] font-bold hover:bg-rose-800">Reject</button>
             ` : `
-              <button onclick="previewReceipt('${t.transactionRef}')" class="text-xs font-bold text-brand-rosewood hover:underline">Receipt</button>
+              <button onclick="previewReceipt('${safeRef}')" class="text-xs font-bold text-brand-rosewood hover:underline">Receipt</button>
             `}
           </td>
         </tr>
@@ -5057,24 +3818,27 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-brand-rosewood/10">
-                ${pendingTxns.map(t => `
+                ${pendingTxns.map(t => {
+                  const safeRef = escapeHtml(t.transactionRef);
+                  return `
                   <tr class="hover:bg-brand-parchment/50">
-                    <td class="py-2.5 px-3 text-gray-500">${new Date(t.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</td>
-                    <td class="py-2.5 px-3 font-bold">${t.user?.name || 'Student'}<br><span class="text-[10px] font-mono text-gray-500">${t.user?.usn || ''}</span></td>
-                    <td class="py-2.5 px-3">${t.book?.title || t.type?.replace(/_/g, ' ') || 'Library Material'}</td>
+                    <td class="py-2.5 px-3 text-gray-500">${escapeHtml(new Date(t.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }))}</td>
+                    <td class="py-2.5 px-3 font-bold">${escapeHtml(t.user?.name || 'Student')}<br><span class="text-[10px] font-mono text-gray-500">${escapeHtml(t.user?.usn || '')}</span></td>
+                    <td class="py-2.5 px-3">${escapeHtml(t.book?.title || t.type?.replace(/_/g, ' ') || 'Library Material')}</td>
                     <td class="py-2.5 px-3 font-bold text-brand-rosewood">₹${Number(t.amount).toFixed(2)}</td>
-                    <td class="py-2.5 px-3 font-mono text-[11px] font-bold text-gray-600">${t.transactionRef}</td>
-                    <td class="py-2.5 px-3 font-mono font-bold text-amber-700 bg-amber-50/50">${t.gatewayReference || 'Awaiting UTR'}</td>
+                    <td class="py-2.5 px-3 font-mono text-[11px] font-bold text-gray-600">${safeRef}</td>
+                    <td class="py-2.5 px-3 font-mono font-bold text-amber-700 bg-amber-50/50">${escapeHtml(t.gatewayReference || 'Awaiting UTR')}</td>
                     <td class="py-2.5 px-3 text-right space-x-1.5 whitespace-nowrap">
-                      <button type="button" onclick="window.librarianVerifyPayment('${t.transactionRef}', ${t.amount})" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-bold text-[11px] shadow-sm transition-transform active:scale-95 inline-flex items-center gap-1">
+                      <button type="button" onclick="window.librarianVerifyPayment('${safeRef}', ${Number(t.amount)})" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-bold text-[11px] shadow-sm transition-transform active:scale-95 inline-flex items-center gap-1">
                         <span class="material-symbols-outlined text-xs">check</span> Verify & Settle
                       </button>
-                      <button type="button" onclick="window.librarianRejectPayment('${t.transactionRef}')" class="px-2.5 py-1 bg-rose-700 hover:bg-rose-800 text-white rounded-lg font-bold text-[11px] shadow-sm transition-transform active:scale-95 inline-flex items-center gap-1">
+                      <button type="button" onclick="window.librarianRejectPayment('${safeRef}')" class="px-2.5 py-1 bg-rose-700 hover:bg-rose-800 text-white rounded-lg font-bold text-[11px] shadow-sm transition-transform active:scale-95 inline-flex items-center gap-1">
                         <span class="material-symbols-outlined text-xs">close</span> Reject
                       </button>
                     </td>
                   </tr>
-                `).join('')}
+                `;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -5153,7 +3917,7 @@
             <div class="text-[10px] font-extrabold uppercase text-gray-500">2. Active Rentals</div>
             <div class="text-xl font-extrabold text-brand-rosewood dark:text-white">${stats.activeRentalsCount || 0}</div>
             <div class="text-[10px] text-gray-600 dark:text-gray-300 line-clamp-2">
-              ${stats.latestActiveBook ? `<b>${stats.latestActiveBook}</b><br><span class="text-gray-400">Due: ${stats.latestDueDate || 'In Loan'}</span>` : 'No active books'}
+              ${stats.latestActiveBook ? `<b>${escapeHtml(stats.latestActiveBook)}</b><br><span class="text-gray-400">Due: ${escapeHtml(stats.latestDueDate || 'In Loan')}</span>` : 'No active books'}
             </div>
           </div>
 
@@ -5174,7 +3938,7 @@
               <div>Days Overdue: <b>${stats.overdueDays || 0}d</b></div>
               <div class="mt-1">
                 ${stats.totalPenaltyAmount > 0 ? `
-                  <button type="button" onclick="window.openCampusUpiPayModal({ title: '${stats.overdueBookTitle || 'Library Overdue Book'}', amount: ${stats.totalPenaltyAmount}, type: 'fine_payment' })" class="w-full py-1 px-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold text-[10px] shadow-sm flex items-center justify-center gap-1">
+                  <button type="button" data-fine-title="${escapeHtml(stats.overdueBookTitle || 'Library Overdue Book')}" data-fine-amount="${Number(stats.totalPenaltyAmount)}" onclick="window.openCampusUpiPayModal({ title: this.dataset.fineTitle, amount: Number(this.dataset.fineAmount), type: 'fine_payment' })" class="w-full py-1 px-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold text-[10px] shadow-sm flex items-center justify-center gap-1">
                     <span class="material-symbols-outlined text-xs">payments</span> Pay Fine
                   </button>
                 ` : '<span class="text-emerald-600 font-bold">No Fines Due</span>'}
@@ -5507,20 +4271,175 @@
     }, 600);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      setupRealData();
-      hookAuth();
-      hookRentalBlockchain();
-      hookEmailNotifications();
-      initCampusPaymentSystem();
-      if (typeof window.initGoogleAuth === 'function') window.initGoogleAuth();
-      if (typeof window.updateNavProfile === 'function') window.updateNavProfile();
-      if (typeof renderHomeHero === 'function') renderHomeHero();
-      if (typeof renderHomeShelf === 'function') renderHomeShelf();
-      if (typeof gxRender === 'function') gxRender();
+  function bindOnboardingDraftInputs() {
+    ['nxlNick', 'nxlBio', 'nxlName', 'nxlUsn', 'nxlDob'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el || el.dataset.obDraftBound) return;
+      el.dataset.obDraftBound = '1';
+      el.addEventListener('input', () => {
+        if (!getOnboardingToken()) return;
+        const fieldMap = {
+          nxlNick: 'preferredName',
+          nxlBio: 'bio',
+          nxlName: 'name',
+          nxlUsn: 'usn',
+          nxlDob: 'dob',
+        };
+        saveOnboardingDraft({ [fieldMap[id]]: el.value });
+      });
     });
-  } else {
+  }
+
+  async function resumeOnboardingIfPending() {
+    bindOnboardingDraftInputs();
+    const obTok = getOnboardingToken();
+    if (!obTok) return;
+    if (localStorage.getItem('booknexus_token')) {
+      clearOnboardingState();
+      return;
+    }
+
+    const showExpiredNotice = (msg) => {
+      clearOnboardingState();
+      window.__openingCreateAccount = true;
+      setTimeout(() => { window.__openingCreateAccount = false; }, 150);
+      if (typeof openModal === 'function') openModal('authModal');
+      if (typeof window.nxaView === 'function') window.nxaView('ch');
+      const banner = document.getElementById('nxaBanner');
+      if (banner) {
+        banner.className = 'nxa-banner bad';
+        banner.textContent = msg;
+        banner.hidden = false;
+        banner.style.display = 'block';
+      }
+      if (typeof showToast === 'function') showToast(msg, 'error');
+    };
+
+    const payload = decodeJwtPayloadClient(obTok);
+    if (payload && payload.exp && Date.now() >= payload.exp * 1000) {
+      showExpiredNotice('Your 30-minute sign-up session expired. Please start again.');
+      return;
+    }
+
+    const draft = getOnboardingDraft() || {};
+    if (draft.quizAnswers) window.__googleQuizAnswers = draft.quizAnswers;
+    if (draft.obQuizAnswers) window.__obQuizAnswers = draft.obQuizAnswers;
+    if (draft.suQuizAnswers) window.__suQuizAnswers = draft.suQuizAnswers;
+
+    if (payload && payload.purpose === 'google_onboarding') {
+      if (typeof openGoogleStudentOnboarding === 'function') {
+        openGoogleStudentOnboarding({
+          email: draft.email || payload.email || '',
+          name: draft.name || payload.name || '',
+          googleId: draft.googleId || payload.googleId || '',
+          usn: draft.usn || '',
+          dob: draft.dob || '',
+          token: obTok
+        });
+        if (draft.step === 2 && typeof window.nxlStep === 'function') {
+          window.nxlStep(2);
+          if (document.getElementById('nxlNick') && draft.preferredName !== undefined) {
+            document.getElementById('nxlNick').value = draft.preferredName;
+          }
+          if (document.getElementById('nxlBio') && draft.bio !== undefined) {
+            document.getElementById('nxlBio').value = draft.bio;
+          }
+        }
+      }
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/auth/onboarding/status`, {
+        headers: { 'Authorization': 'Bearer ' + obTok }
+      });
+      if (res.status === 401) {
+        showExpiredNotice('Your 30-minute sign-up session expired. Please start again.');
+        return;
+      }
+      if (res.status === 403) {
+        clearOnboardingState();
+        return;
+      }
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success || !json.data) return;
+
+      const d = json.data;
+      window.__emailRegistrationData = {
+        email: d.email || draft.email || '',
+        name: d.name || draft.name || '',
+        usn: d.usn || draft.usn || '',
+        dob: d.dob || draft.dob || '',
+        token: obTok
+      };
+      window.__currentAuthEmail = window.__emailRegistrationData.email;
+      window.__openingCreateAccount = true;
+      setTimeout(() => { window.__openingCreateAccount = false; }, 150);
+      if (typeof openModal === 'function') openModal('authModal');
+      const nxa = document.getElementById('nxa');
+      if (nxa) nxa.classList.add('nx-roles');
+      const nxaUser = document.getElementById('nxaUser');
+      if (nxaUser) { nxaUser.hidden = false; nxaUser.style.display = 'block'; }
+      const nxaStaff = document.getElementById('nxaStaff');
+      if (nxaStaff) nxaStaff.hidden = true;
+      const nxaRp = document.getElementById('nxaRp');
+      if (nxaRp) nxaRp.hidden = true;
+      ['nxaVCh', 'nxaVPw', 'nxaVPh', 'nxaVIn', 'nxaVUp', 'nxaVFp'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.hidden = true;
+      });
+      const nForm = document.getElementById('nxaVNew');
+      if (nForm) { nForm.hidden = false; nForm.style.display = 'block'; }
+      const emChip = document.getElementById('nxlNwEm');
+      if (emChip) emChip.textContent = window.__emailRegistrationData.email;
+      if (typeof window.nxlStep === 'function') window.nxlStep(2);
+      const nickEl = document.getElementById('nxlNick');
+      const bioEl = document.getElementById('nxlBio');
+      if (nickEl) nickEl.value = draft.preferredName !== undefined ? draft.preferredName : (d.preferredName || (d.name ? d.name.split(' ')[0] : ''));
+      if (bioEl) bioEl.value = draft.bio !== undefined ? draft.bio : (d.bio || '');
+      if (typeof showToast === 'function') showToast('Resumed your registration quiz from where you left off.', 'info');
+    } catch (err) {
+      console.warn('Onboarding resume check notice:', err.message);
+    }
+  }
+
+  let recovery401InProgress = false;
+
+  function installGlobalAuth401Handler() {
+    if (typeof window.fetch !== 'function' || window.__bnFetch401Hooked) return;
+    window.__bnFetch401Hooked = true;
+    const origFetch = window.fetch.bind(window);
+    window.fetch = async function (input, init) {
+      const res = await origFetch(input, init);
+      try {
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        const isApiCall = url.startsWith(API_BASE) || url.includes('/api/');
+        const skipPaths = ['/auth/student/login', '/auth/librarian/login', '/auth/admin/login', '/auth/login', '/auth/student/google', '/auth/onboarding/status', '/auth/register-step2', '/auth/complete-onboarding', '/auth/logout'];
+        const shouldSkip = skipPaths.some(p => url.includes(p));
+        const hasSessionToken = Boolean(getAuthToken());
+        if (res && res.status === 401 && isApiCall && !shouldSkip && hasSessionToken && !recovery401InProgress) {
+          recovery401InProgress = true;
+          let errMsg = '';
+          try {
+            const payload = typeof res.clone === 'function' ? await res.clone().json() : null;
+            errMsg = (payload && payload.message) || '';
+          } catch (e) { }
+          resetClientToGuestState();
+          const toastMsg = /suspend|unavailable/i.test(errMsg)
+            ? 'This account is suspended or unavailable. Signed out.'
+            : 'Your session expired or was signed out. Please sign in again.';
+          if (typeof showToast === 'function') showToast(toastMsg, 'warning');
+          if (typeof openModal === 'function') openModal('authModal');
+          if (typeof window.nxaView === 'function') window.nxaView('ch');
+          setTimeout(() => { recovery401InProgress = false; }, 1000);
+        }
+      } catch (e) { }
+      return res;
+    };
+  }
+
+  function runBridgeBoot() {
+    installGlobalAuth401Handler();
     setupRealData();
     hookAuth();
     hookRentalBlockchain();
@@ -5531,5 +4450,12 @@
     if (typeof renderHomeHero === 'function') renderHomeHero();
     if (typeof renderHomeShelf === 'function') renderHomeShelf();
     if (typeof gxRender === 'function') gxRender();
+    resumeOnboardingIfPending();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', runBridgeBoot);
+  } else {
+    runBridgeBoot();
   }
 })();

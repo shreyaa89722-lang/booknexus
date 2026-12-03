@@ -13,7 +13,10 @@ const rentalSchema = new mongoose.Schema(
         },
 
         pickupOtp: { type: String, default: null },
+        pickupOtpAttempts: { type: Number, default: 0 },
+        pickupOtpLocked: { type: Boolean, default: false },
         penaltyAmount: { type: Number, default: 0 },
+        penaltyPaid: { type: Number, default: 0 },
         receivedDate: { type: Date, default: null },
         requestDate: { type: Date, default: Date.now },
         approvedDate: { type: Date, default: null },

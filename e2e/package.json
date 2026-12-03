@@ -1,0 +1,9 @@
+{
+  "name": "booknexus-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isolated headless Playwright E2E runner for BookNexus clean git archive exports",
+  "dependencies": {
+    "playwright": "1.65.0"
+  }
+}

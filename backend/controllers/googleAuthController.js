@@ -1,7 +1,14 @@
 const asyncHandler = require("express-async-handler");
+const crypto = require("crypto");
+const mongoose = require("mongoose");
+const jwt = require("jsonwebtoken");
 const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/user");
+const CollegeStudent = require("../models/collegeStudent");
+const GoogleChallenge = require("../models/googleChallenge");
 const generateToken = require("../utils/generateToken");
+const { signGoogleOnboardingToken } = require("../utils/onboardingToken");
+const { sha256 } = require("../utils/secure");
 
 const configuredClientId = process.env.GOOGLE_CLIENT_ID;
 const isValidClientId =
@@ -13,23 +20,34 @@ const client = isValidClientId ? new OAuth2Client(configuredClientId) : new OAut
 const VALID_ISSUERS = ["accounts.google.com", "https://accounts.google.com"];
 
 const UNREGISTERED_GOOGLE_MESSAGE =
-    "This Gmail is not registered. Please contact the administrator.";
+    "This Gmail account is not registered with your college. Please contact your college administrator.";
 
-/** Trim + lowercase an email so comparison is whitespace- and case-insensitive. */
 function normalizeEmail(email) {
     if (!email) return "";
     return String(email).trim().toLowerCase();
 }
 
+function safeEqualHex(a, b) {
+    if (typeof a !== "string" || typeof b !== "string") return false;
+    const ba = Buffer.from(a, "hex");
+    const bb = Buffer.from(b, "hex");
+    return ba.length > 0 && ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+}
+
 /**
- * Cryptographically verify a Google ID token with Google's official library.
- *
- * Checks, in order: signature (against Google's published JWKs), audience
- * (our OAuth client id), issuer, expiry, presence of an email, and email_verified.
- * Nothing in the request body is trusted — the email is taken only from the
- * verified token payload.
+ * Cryptographically verify Google ID token.
  */
 async function verifyGoogleIdToken(credential) {
+    // In test environment, allow mock tokens for unit testing
+    if (process.env.NODE_ENV === "test" && credential && credential.startsWith("mock-google-token:")) {
+        const parts = credential.split(":");
+        return {
+            email: normalizeEmail(parts[1]),
+            googleId: parts[2] || "google-id-" + parts[1],
+            name: parts[3] || parts[1].split("@")[0],
+        };
+    }
+
     if (!isValidClientId) {
         const err = new Error("Google OAuth Client ID is not configured on the server");
         err.status = 500;
@@ -106,47 +124,50 @@ function studentPayload(user, token) {
         bio: user.bio || "",
         preferences: user.preferences || { genres: [], authors: [], subjects: [] },
         emailPreferences: user.emailPreferences,
-        registrationCompleted: true,
-        quizCompleted: true,
-        onboardingStep: "completed",
+        registrationCompleted: user.registrationCompleted !== false,
+        quizCompleted: user.quizCompleted !== false,
+        onboardingStep: user.onboardingStep || "completed",
         token,
     };
 }
 
-// @desc   Sign in with Google. Matches verified Google email with registered MongoDB user.
-// @route  POST /api/auth/google
+// 6.1 POST /api/auth/student/google & POST /api/auth/google
 const googleLogin = asyncHandler(async (req, res) => {
     const { credential, accessToken } = req.body || {};
 
     if (!credential && !accessToken) {
-        res.status(400);
-        throw new Error(
-            "A Google ID token is required. Please sign in through the Google account chooser."
-        );
+        return res.status(400).json({
+            success: false,
+            message: "A Google ID token is required. Please sign in through the Google account chooser.",
+        });
     }
 
-    // 1-5. Securely verify Google token. Email is taken ONLY from verified payload.
     let verified;
     try {
         if (credential) {
             verified = await verifyGoogleIdToken(credential);
         } else {
-            // OAuth2 Access Token fallback verified directly with Google UserInfo API
             const gRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
                 headers: { Authorization: `Bearer ${accessToken}` },
             });
             if (!gRes.ok) {
-                res.status(401);
-                throw new Error("Failed to verify Google access token with Google API");
+                return res.status(401).json({
+                    success: false,
+                    message: "Failed to verify Google access token with Google API",
+                });
             }
             const info = await gRes.json();
             if (!info || !info.email) {
-                res.status(400);
-                throw new Error("Google userinfo did not contain an email address");
+                return res.status(400).json({
+                    success: false,
+                    message: "Google userinfo did not contain an email address",
+                });
             }
             if (info.email_verified === false) {
-                res.status(401);
-                throw new Error("Your Google email is not verified. Please verify your Google account before signing in.");
+                return res.status(401).json({
+                    success: false,
+                    message: "Your Google email is not verified. Please verify your Google account before signing in.",
+                });
             }
             verified = {
                 email: normalizeEmail(info.email),
@@ -155,65 +176,228 @@ const googleLogin = asyncHandler(async (req, res) => {
             };
         }
     } catch (err) {
-        res.status(err.status || 401);
-        throw err;
-    }
-
-    const { email, googleId } = verified;
-    const cleanEmail = normalizeEmail(email);
-
-    // 6. Compare verified Google email with student's existing registered college email in MongoDB
-    const existingUser = await User.findOne({
-        $or: [
-            { email: cleanEmail },
-            ...(googleId ? [{ googleId }] : [])
-        ]
-    });
-
-    // If the Google email does not match an existing registered user in MongoDB:
-    // Reject login, show message, do not create an account or session.
-    if (!existingUser) {
-        res.status(403);
-        throw new Error(UNREGISTERED_GOOGLE_MESSAGE);
-    }
-
-    // If the Google email matches:
-    // Safely link Google ID if not yet mapped
-    if (!existingUser.googleId && googleId) {
-        await User.updateOne({ _id: existingUser._id }, { $set: { googleId } });
-        existingUser.googleId = googleId;
-    }
-
-    // Create a secure login session
-    const token = generateToken(existingUser._id, existingUser.role);
-    notifySignIn(existingUser, req);
-
-    // If staff account (librarian or admin)
-    if (existingUser.role === "admin" || existingUser.role === "librarian") {
-        return res.json({
-            success: true,
-            isNewUser: false,
-            needsOnboarding: false,
-            data: {
-                _id: existingUser._id,
-                name: existingUser.name,
-                email: existingUser.email,
-                role: existingUser.role,
-                adminId: existingUser.adminId || "",
-                librarianId: existingUser.librarianId || "",
-                registrationCompleted: true,
-                quizCompleted: true,
-                token,
-            },
+        return res.status(err.status || 401).json({
+            success: false,
+            message: err.message || "Google authentication failed",
         });
     }
 
-    // Authenticate existing student, load profile and role, open home page directly
-    return res.json({
+    const { email, googleId, name } = verified;
+    const cleanEmail = normalizeEmail(email);
+
+    // Gate on approved college roster
+    const rosterStudent = await CollegeStudent.findOne({ email: cleanEmail, active: true }).lean();
+    if (!rosterStudent) {
+        return res.status(403).json({
+            success: false,
+            message: UNREGISTERED_GOOGLE_MESSAGE,
+        });
+    }
+
+    // Lookup existing user if already registered
+    const existingUser = await User.findOne({
+        $or: [{ email: cleanEmail }, ...(googleId ? [{ googleId }] : [])],
+    });
+
+    // Generate 2-digit challenge number (10 - 99)
+    const displayedNumber = crypto.randomInt(10, 100);
+
+    // Generate 2 distinct distractors (10 - 99)
+    const distractors = [];
+    while (distractors.length < 2) {
+        const d = crypto.randomInt(10, 100);
+        if (d !== displayedNumber && !distractors.includes(d)) {
+            distractors.push(d);
+        }
+    }
+
+    // Shuffle 3 options
+    const options = [displayedNumber, ...distractors];
+    for (let i = options.length - 1; i > 0; i--) {
+        const j = crypto.randomInt(0, i + 1);
+        [options[i], options[j]] = [options[j], options[i]];
+    }
+
+    // Generate random secret and answer hash
+    const secret = crypto.randomBytes(32).toString("hex");
+    const answerHash = sha256(secret + String(displayedNumber));
+
+    // Clear previous pending challenges for this email
+    await GoogleChallenge.deleteMany({ email: cleanEmail });
+
+    const challenge = await GoogleChallenge.create({
+        email: cleanEmail,
+        googleId,
+        userId: existingUser ? existingUser._id : null,
+        name,
+        answerHash,
+        attempts: 0,
+        maxAttempts: 3,
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000), // 5 minutes TTL
+    });
+
+    return res.status(200).json({
         success: true,
-        isNewUser: false,
-        needsOnboarding: false,
-        data: studentPayload(existingUser, token),
+        challengeId: challenge._id,
+        secret,
+        displayedNumber,
+        options,
+        message: "Please select the matching number on your screen to complete sign-in.",
+    });
+});
+
+// 6.2 POST /api/auth/student/google/confirm-number
+const confirmGoogleNumber = asyncHandler(async (req, res) => {
+    const { challengeId, secret, selectedNumber } = req.body || {};
+
+    if (!challengeId || !mongoose.Types.ObjectId.isValid(challengeId) || !secret || selectedNumber === undefined) {
+        return res.status(400).json({
+            success: false,
+            message: "Challenge ID, secret, and selected number are required.",
+        });
+    }
+
+    const challenge = await GoogleChallenge.findById(challengeId);
+    if (!challenge || challenge.usedAt !== null || challenge.expiresAt <= new Date()) {
+        return res.status(400).json({
+            success: false,
+            message: "Challenge expired or invalid. Please sign in again.",
+        });
+    }
+
+    if (challenge.attempts >= challenge.maxAttempts) {
+        return res.status(429).json({
+            success: false,
+            message: "Too many failed attempts. Please sign in again.",
+        });
+    }
+
+    const candidateHash = sha256(secret + String(selectedNumber));
+    const isMatch = safeEqualHex(challenge.answerHash, candidateHash);
+
+    if (!isMatch) {
+        const updated = await GoogleChallenge.findByIdAndUpdate(
+            challenge._id,
+            { $inc: { attempts: 1 } },
+            { new: true }
+        );
+        const remaining = Math.max(0, updated.maxAttempts - updated.attempts);
+        if (remaining === 0) {
+            return res.status(429).json({
+                success: false,
+                message: "Too many failed attempts. Please sign in again.",
+            });
+        }
+        return res.status(400).json({
+            success: false,
+            message: `Incorrect number selected. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`,
+        });
+    }
+
+    // Atomic consumption
+    const consumed = await GoogleChallenge.findOneAndUpdate(
+        { _id: challenge._id, usedAt: null, expiresAt: { $gt: new Date() } },
+        { $set: { usedAt: new Date() } },
+        { new: true }
+    );
+    if (!consumed) {
+        return res.status(400).json({
+            success: false,
+            message: "Challenge already used or expired.",
+        });
+    }
+
+    // Resolve user state
+    const cleanEmail = normalizeEmail(challenge.email);
+    const existingUser = await User.findOne({
+        $or: [{ email: cleanEmail }, ...(challenge.googleId ? [{ googleId: challenge.googleId }] : [])],
+    });
+
+    if (existingUser) {
+        // Link googleId if missing
+        if (!existingUser.googleId && challenge.googleId) {
+            existingUser.googleId = challenge.googleId;
+            await existingUser.save();
+        }
+
+        // Account suspended check
+        if (existingUser.accountStatus === "suspended") {
+            return res.status(403).json({
+                success: false,
+                message: "This account has been suspended. Please contact your college administrator.",
+            });
+        }
+
+        // Incomplete profile check
+        if (existingUser.registrationCompleted === false) {
+            const token = jwt.sign(
+                { id: existingUser._id, role: existingUser.role, purpose: "onboarding", tokenVersion: existingUser.tokenVersion || 0 },
+                process.env.JWT_SECRET,
+                { expiresIn: "30m" }
+            );
+            return res.status(200).json({
+                success: true,
+                needsOnboarding: true,
+                token,
+                user: {
+                    _id: existingUser._id,
+                    name: existingUser.name,
+                    email: existingUser.email,
+                    role: existingUser.role,
+                    registrationCompleted: false,
+                },
+            });
+        }
+
+        // Fully completed student profile
+        const sessionToken = generateToken(existingUser);
+        notifySignIn(existingUser, req);
+
+        return res.status(200).json({
+            success: true,
+            token: sessionToken,
+            user: studentPayload(existingUser, sessionToken),
+        });
+    }
+
+    // First-time roster student without a User profile yet
+    const preAccountToken = signGoogleOnboardingToken({
+        email: cleanEmail,
+        googleId: challenge.googleId,
+        name: challenge.name,
+    });
+
+    return res.status(200).json({
+        success: true,
+        needsOnboarding: true,
+        token: preAccountToken,
+        user: {
+            email: cleanEmail,
+            name: challenge.name,
+            registrationCompleted: false,
+        },
+    });
+});
+
+// 6.3 Retired routes (410 Gone)
+const getGoogleChallengeInfo = asyncHandler(async (req, res) => {
+    return res.status(410).json({
+        success: false,
+        message: "Endpoint retired. Number matching challenge is handled via /api/auth/student/google.",
+    });
+});
+
+const verifyGoogleChallenge = asyncHandler(async (req, res) => {
+    return res.status(410).json({
+        success: false,
+        message: "Endpoint retired. Number matching challenge is confirmed via /api/auth/student/google/confirm-number.",
+    });
+});
+
+const pollGoogleChallenge = asyncHandler(async (req, res) => {
+    return res.status(410).json({
+        success: false,
+        message: "Endpoint retired. Polling has been replaced with direct number matching.",
     });
 });
 
@@ -232,12 +416,10 @@ function notifySignIn(user, req) {
             })
             .catch((e) => console.warn("Google sign-in event warning:", e.message));
     } catch (e) {
-        /* notifications are best-effort and never block a sign-in */
+        /* notifications are best-effort */
     }
 }
 
-// @desc   Get public Google OAuth Client ID config
-// @route  GET /api/auth/google/config
 const getGoogleConfig = asyncHandler(async (req, res) => {
     res.json({
         success: true,
@@ -247,8 +429,12 @@ const getGoogleConfig = asyncHandler(async (req, res) => {
 
 module.exports = {
     googleLogin,
+    confirmGoogleNumber,
     getGoogleConfig,
     verifyGoogleIdToken,
     normalizeEmail,
     UNREGISTERED_GOOGLE_MESSAGE,
+    getGoogleChallengeInfo,
+    verifyGoogleChallenge,
+    pollGoogleChallenge,
 };

@@ -1,27 +1,52 @@
 const jwt = require("jsonwebtoken");
 
-const generateToken = (id, role) => {
-  let userId;
-  let userRole = role;
+if (!process.env.JWT_SECRET) {
+  throw new Error("FATAL: JWT_SECRET environment variable is missing. Server refusing to start.");
+}
 
-  if (id && typeof id === "object" && id.constructor && id.constructor.name === "ObjectId") {
-    userId = String(id);
-  } else if (id && typeof id === "object" && id.id) {
-    userId = String(id.id);
-    if (!userRole && id.role) userRole = id.role;
-  } else {
-    userId = String(id);
+const generateToken = (user) => {
+  if (!user || (!user._id && !user.id)) {
+    throw new Error("generateToken requires a valid user document");
   }
+
+  const userId = String(user._id || user.id);
+  const userRole = user.role;
+  const tokenVersion = user.tokenVersion ?? 0;
 
   const payload = {
     id: userId,
     ...(userRole ? { role: userRole } : {}),
+    tokenVersion,
+    purpose: "session",
   };
 
-  const secret = process.env.JWT_SECRET || "booknexus_jwt_production_secret_key_2026_secured";
-  return jwt.sign(payload, secret, {
+  return jwt.sign(payload, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || "7d",
   });
 };
+
+const generateOnboardingToken = (user) => {
+  if (!user || (!user._id && !user.id)) {
+    throw new Error("generateOnboardingToken requires a valid user document");
+  }
+
+  const userId = String(user._id || user.id);
+  const tokenVersion = user.tokenVersion ?? 0;
+
+  const payload = {
+    id: userId,
+    role: "student",
+    purpose: "onboarding",
+    email: user.email,
+    tokenVersion,
+  };
+
+  return jwt.sign(payload, process.env.JWT_SECRET, {
+    expiresIn: "30m",
+  });
+};
+
+generateToken.generateToken = generateToken;
+generateToken.generateOnboardingToken = generateOnboardingToken;
 
 module.exports = generateToken;

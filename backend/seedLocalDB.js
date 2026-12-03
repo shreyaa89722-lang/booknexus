@@ -37,7 +37,8 @@ async function seed() {
   const adminEmail = 'admin@booknexus.com';
   let admin = await User.findOne({ email: adminEmail });
   if (!admin) {
-    const adminHashed = await bcrypt.hash('Admin@123', 10);
+    const rawSeedPassword = process.env.SEED_ADMIN_PASSWORD || crypto.randomBytes(16).toString("hex");
+    const adminHashed = await bcrypt.hash(rawSeedPassword, 10);
     admin = await User.collection.insertOne({
       name: 'System Admin',
       email: adminEmail,
@@ -48,7 +49,7 @@ async function seed() {
       createdAt: new Date(),
       updatedAt: new Date()
     });
-    console.log('👑 Admin user created: admin@booknexus.com (Password: Admin@123)');
+    console.log('👑 Admin user initialized for local testing with dynamic seed credentials.');
   }
 
   // 2. Seed Students

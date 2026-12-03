@@ -7,13 +7,11 @@
     <link rel="preconnect" href="https://covers.openlibrary.org" crossorigin/>
     <link rel="preconnect" href="https://books.google.com"/>
     <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780374533557-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780073398204-L.jpg?default=false" fetchpriority="high"/>
     <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780807014271-L.jpg?default=false" fetchpriority="high"/>
     <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780078028229-L.jpg?default=false" fetchpriority="high"/>
     <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9781501111112-L.jpg?default=false" fetchpriority="high"/>
     <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780073529578-L.jpg?default=false" fetchpriority="high"/>
     <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9781501197277-L.jpg?default=false" fetchpriority="high"/>
-    <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780073398273-L.jpg?default=false" fetchpriority="high"/>
     <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780143127741-L.jpg?default=false" fetchpriority="high"/>
     <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9780133489798-L.jpg?default=false" fetchpriority="high"/>
     <link rel="preload" as="image" href="https://covers.openlibrary.org/b/isbn/9781400062751-L.jpg?default=false" fetchpriority="high"/>
@@ -1663,13 +1661,12 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     <div>
                         <label class="block text-xs font-bold text-brand-rosewood dark:text-gray-200 uppercase mb-1">Select Borrowed Book to Return *</label>
                         <select id="returnSelectBorrowedBook" class="w-full bg-white dark:bg-brand-darkSurface border border-brand-rosewood/20 dark:border-brand-darkBorder rounded-xl p-3 text-xs font-bold text-brand-rosewood dark:text-white focus:ring-0">
-                            <option value="1">Algorithms to Live By — H M Nanditha (CS2026-042)</option>
-                            <option value="2">Clean Code — Rahul Sharma (EC2026-018)</option>
+                            <option value="">No active borrowed books selected</option>
                         </select>
                     </div>
 
                     <div class="bg-brand-parchment dark:bg-brand-darkSurface p-4 rounded-xl text-xs space-y-1">
-                        <div class="flex justify-between"><span>Borrower:</span> <b id="returnBorrowerName">H M Nanditha</b></div>
+                        <div class="flex justify-between"><span>Borrower:</span> <b id="returnBorrowerName">—</b></div>
                         <div class="flex justify-between"><span>Due Date:</span> <b id="returnDueDate">—</b></div>
                         <div class="flex justify-between"><span>Calculated Overdue Fine:</span> <b class="text-brand-burgundy" id="returnCalculatedFine">₹0</b></div>
                     </div>
@@ -1715,8 +1712,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     <div>
                         <label class="block text-xs font-bold text-brand-rosewood dark:text-gray-200 uppercase mb-1">Target Student *</label>
                         <select id="alertTargetStudent" class="w-full bg-white dark:bg-brand-darkSurface border border-brand-rosewood/20 dark:border-brand-darkBorder rounded-xl p-3 text-xs font-bold text-brand-rosewood dark:text-white">
-                            <option value="H M Nanditha">H M Nanditha (CS2026-042)</option>
-                            <option value="Rahul Sharma">Rahul Sharma (EC2026-018)</option>
+                            <option value="">Select a student...</option>
                         </select>
                     </div>
 
@@ -2195,7 +2191,6 @@ textarea.pf-inp{resize:vertical;min-height:96px}
             <div id="nxaUser">
                 <div id="nxaVCh" class="nxa-form" hidden>
                     <button type="button" class="nxa-soc" onclick="nxlSocial('google')"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
-                    <button type="button" class="nxa-soc" onclick="nxlSocial('phone')"><span class="material-symbols-outlined">call</span>Continue with phone</button>
                     <div class="nxa-or"><span>OR</span></div>
                     <form id="nxlEmF" class="nxa-form" novalidate onsubmit="nxlEmail(event)">
                         <div class="nxa-f"><label for="nxlEm" class="nxa-l" style="position:absolute;left:-9999px">Email address</label><input id="nxlEm" class="nxa-in pl" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="Email address"><p class="nxa-err" id="nxlEmE" hidden></p></div>
@@ -2244,7 +2239,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     <div id="nxlS2" class="nxs-s2" hidden>
                         <div class="nxs-grp">
                             <label for="nxlNick" class="nxa-l">What should we call you?</label>
-                            <input id="nxlNick" class="nxa-in pl" type="text" autocomplete="nickname" maxlength="30" placeholder="e.g. Nandi">
+                            <input id="nxlNick" class="nxa-in pl" type="text" autocomplete="nickname" maxlength="40" placeholder="e.g. Nandi">
                             <p class="nxa-hint">Required. Your official name and USN are never replaced.</p><p class="nxa-err" id="nxlNickE" hidden></p>
                         </div>
                         <div class="nxs-grp">
@@ -2387,8 +2382,8 @@ textarea.pf-inp{resize:vertical;min-height:96px}
             <div class="grid grid-cols-2 gap-4 bg-brand-cream dark:bg-brand-darkCard p-4 rounded-xl">
                 <div>
                     <span class="font-bold text-[10px] uppercase text-gray-500 block">Student</span>
-                    <p class="font-bold" id="recStudentName">H M Nanditha</p>
-                    <p id="recStudentRoll">CS2026-042</p>
+                    <p class="font-bold" id="recStudentName">—</p>
+                    <p id="recStudentRoll">—</p>
                 </div>
                 <div>
                     <span class="font-bold text-[10px] uppercase text-gray-500 block">Transaction Type</span>
@@ -2422,6 +2417,22 @@ textarea.pf-inp{resize:vertical;min-height:96px}
     /* ============================================================
        APPLICATION STATE & DATA STORE
        ============================================================ */
+    function nxEscapeHtml(value) {
+        if (typeof window !== 'undefined' && typeof window.nxEscapeHtml === 'function' && window.nxEscapeHtml !== nxEscapeHtml) {
+            return window.nxEscapeHtml(value);
+        }
+        if (value === null || value === undefined) return '';
+        return String(value).replace(/[&<>"']/g, function (ch) {
+            return (
+                ch === '&' ? '&amp;' :
+                ch === '<' ? '&lt;' :
+                ch === '>' ? '&gt;' :
+                ch === '"' ? '&quot;' :
+                '&#39;'
+            );
+        });
+    }
+    const E_HTML = nxEscapeHtml;
     
     // Config state
     let libraryConfig = {
@@ -2429,17 +2440,18 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         fineRatePerDay: 5
     };
 
-    // User State
+    // User State (blank guest state until authenticated via backend)
     let currentRole = "student"; // 'student', 'librarian', 'admin'
     let currentUser = {
-        name: "H M Nanditha",
-        rollNo: "CS2026-042",
-        email: "nanditha@univ.edu",
-        dept: "Computer Science",
+        name: "Guest Student",
+        rollNo: "",
+        email: "",
+        dept: "",
         year: "",
-        phone: "+91 9876543210",
-        anonId: "Renter #B21"
+        phone: "",
+        anonId: "Guest"
     };
+    window.currentUser = currentUser;
 
     // Library & Rental Books Catalog
     let booksData = [
@@ -3714,7 +3726,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
   "availableCopies": 2,
   "totalCopies": 3,
   "demand": 495,
-  "cover": "https://covers.openlibrary.org/b/isbn/9780073398204-L.jpg?default=false",
+  "cover": "",
   "isbn": "978-0073398204",
   "edition": "10th Edition",
   "publisher": "McGraw-Hill",
@@ -6595,7 +6607,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
   "availableCopies": 2,
   "totalCopies": 3,
   "demand": 465,
-  "cover": "https://covers.openlibrary.org/b/isbn/9780073398273-L.jpg?default=false",
+  "cover": "",
   "isbn": "978-0073398273",
   "edition": "8th Edition",
   "publisher": "McGraw-Hill",
@@ -16265,42 +16277,8 @@ textarea.pf-inp{resize:vertical;min-height:96px}
     // Student Rentals Workflow Objects
     let activeStudentRentals = [];
 
-    // Student Library Directory (for Librarian view)
-    let librarianStudentsList = [
-        {
-            name: "H M Nanditha",
-            rollNo: "CS2026-042",
-            dept: "Computer Science",
-            year: "",
-            phone: "+91 9876543210",
-            email: "nanditha@univ.edu",
-            borrowedCount: 0,
-            fineBalance: 0,
-            history: []
-        },
-        {
-            name: "Rahul Sharma",
-            rollNo: "EC2026-018",
-            dept: "Engineering",
-            year: "",
-            phone: "+91 9876543211",
-            email: "rahul@univ.edu",
-            borrowedCount: 1,
-            fineBalance: 0,
-            history: ["Principia Mathematica (Returned)", "Clean Code (Active)"]
-        },
-        {
-            name: "Ananya Patel",
-            rollNo: "MA2026-009",
-            dept: "Mathematics",
-            year: "",
-            phone: "+91 9876543212",
-            email: "ananya@univ.edu",
-            borrowedCount: 0,
-            fineBalance: 0,
-            history: ["Linear Algebra (Returned)"]
-        }
-    ];
+    // Student Library Directory (populated dynamically after staff sign-in)
+    let librarianStudentsList = [];
 
     // System Notifications Store
     let notificationsList = [];
@@ -16563,15 +16541,15 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         ).slice(0, 5);
 
         if (matches.length === 0) {
-            dropdown.innerHTML = `<div class="p-4 text-xs font-medium text-gray-500 text-center">No catalog books match "${query}"</div>`;
+            dropdown.innerHTML = `<div class="p-4 text-xs font-medium text-gray-500 text-center">No catalog books match "${E_HTML(query)}"</div>`;
         } else {
             dropdown.innerHTML = matches.map(b => `
-                <div onclick="openBookDetail(${b.id}); document.getElementById('searchSuggestions').classList.remove('active');" class="p-3 hover:bg-brand-parchment dark:hover:bg-brand-darkCard cursor-pointer flex items-center gap-3 transition-colors">
-                    <img src="${b.cover}" class="w-10 h-14 object-cover rounded shadow-sm flex-shrink-0"/>
+                <div onclick="openBookDetail(${Number(b.id)}); document.getElementById('searchSuggestions').classList.remove('active');" class="p-3 hover:bg-brand-parchment dark:hover:bg-brand-darkCard cursor-pointer flex items-center gap-3 transition-colors">
+                    <img src="${E_HTML(b.cover)}" class="w-10 h-14 object-cover rounded shadow-sm flex-shrink-0"/>
                     <div class="flex-1 min-w-0">
-                        <h4 class="font-bold text-xs text-brand-rosewood dark:text-white truncate">${b.title}</h4>
-                        <p class="text-[11px] text-gray-500 truncate">${b.author}</p>
-                        <span class="inline-block mt-1 text-[10px] font-bold text-brand-sage">${b.type === 'library' ? `${b.availableCopies} available` : b.price}</span>
+                        <h4 class="font-bold text-xs text-brand-rosewood dark:text-white truncate">${E_HTML(b.title)}</h4>
+                        <p class="text-[11px] text-gray-500 truncate">${E_HTML(b.author)}</p>
+                        <span class="inline-block mt-1 text-[10px] font-bold text-brand-sage">${b.type === 'library' ? `${Number(b.availableCopies)} available` : E_HTML(b.price)}</span>
                     </div>
                 </div>
             `).join('');
@@ -16601,7 +16579,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         if (activeFilters.genre !== 'all') {
             chips.push(`
                 <span class="inline-flex items-center gap-1 bg-brand-rosewood text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-sm">
-                    Dept: ${activeFilters.genre.toUpperCase()}
+                    Dept: ${E_HTML(activeFilters.genre.toUpperCase())}
                     <button onclick="selectGenreFilter('all'); document.getElementById('genreSelectFilter').value='all';" class="hover:text-brand-dustyRose ml-1"><span class="material-symbols-outlined text-xs">close</span></button>
                 </span>
             `);
@@ -16692,7 +16670,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     stockBadgeHTML = `<span class="bg-brand-sage/10 text-brand-sage border border-brand-sage/20 text-[10px] font-bold px-2 py-0.5 rounded">${book.totalCopies} total / ${book.availableCopies} available</span>`;
                 }
             } else {
-                stockBadgeHTML = `<span class="bg-brand-dustyRose/10 text-brand-dustyRose border border-brand-dustyRose/20 text-[10px] font-bold px-2 py-0.5 rounded">Listed by ${book.ownerAnonId}</span>`;
+                stockBadgeHTML = `<span class="bg-brand-dustyRose/10 text-brand-dustyRose border border-brand-dustyRose/20 text-[10px] font-bold px-2 py-0.5 rounded">Listed by ${E_HTML(book.ownerAnonId)}</span>`;
             }
 
             const badgeType = book.type === 'rent'
@@ -16700,28 +16678,28 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                 : `<div class="absolute top-3 left-3 bg-brand-sage text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider shadow">FREE LIBRARY</div>`;
 
             return `
-                <div onclick="openBookDetail(${book.id})" class="book-card bg-brand-cream dark:bg-brand-darkCard rounded-2xl p-4 border border-brand-rosewood/15 dark:border-brand-darkBorder flex flex-col h-full cursor-pointer group shadow-sm">
+                <div onclick="openBookDetail(${Number(book.id)})" class="book-card bg-brand-cream dark:bg-brand-darkCard rounded-2xl p-4 border border-brand-rosewood/15 dark:border-brand-darkBorder flex flex-col h-full cursor-pointer group shadow-sm">
                     
                     <div class="relative w-full aspect-[3/4] rounded-xl mb-4 overflow-hidden bg-brand-parchment flex-shrink-0">
                         ${badgeType}
                         
-                        <button onclick="event.stopPropagation(); toggleSaveBook(${book.id})" 
+                        <button onclick="event.stopPropagation(); toggleSaveBook(${Number(book.id)})" 
                                 class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-brand-rosewood flex items-center justify-center shadow transition-transform active:scale-90"
                                 title="${isSaved ? 'Remove from Saved' : 'Save for Later'}">
                             <span class="material-symbols-outlined text-base ${isSaved ? 'text-brand-dustyRose' : ''}" style="font-variation-settings: 'FILL' ${isSaved ? 1 : 0};">bookmark</span>
                         </button>
                         
-                        <img src="${book.cover}" alt="${book.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
+                        <img src="${E_HTML(book.cover)}" alt="${E_HTML(book.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
                         
                         <div class="absolute bottom-3 right-3 bg-brand-rosewood/95 text-white text-xs font-bold px-3 py-1 rounded-lg shadow border border-white/20">
-                            ${book.price}
+                            ${E_HTML(book.price)}
                         </div>
                     </div>
 
                     <div class="flex flex-col flex-1">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-brand-dustyRose mb-1">${book.genreLabel}</span>
-                        <h3 class="font-display text-base font-bold text-brand-rosewood dark:text-white leading-tight mb-1 line-clamp-2">${book.title}</h3>
-                        <p class="text-xs text-gray-600 dark:text-gray-400 font-medium mb-3 line-clamp-1">By ${book.author}</p>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-brand-dustyRose mb-1">${E_HTML(book.genreLabel)}</span>
+                        <h3 class="font-display text-base font-bold text-brand-rosewood dark:text-white leading-tight mb-1 line-clamp-2">${E_HTML(book.title)}</h3>
+                        <p class="text-xs text-gray-600 dark:text-gray-400 font-medium mb-3 line-clamp-1">By ${E_HTML(book.author)}</p>
                         
                         <div class="mt-auto pt-3 border-t border-brand-rosewood/10 dark:border-brand-darkBorder flex items-center justify-between">
                             ${stockBadgeHTML}
@@ -16783,19 +16761,19 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         container.innerHTML = `
             <div class="flex flex-col sm:flex-row gap-6">
                 <div class="w-full sm:w-1/3 aspect-[3/4] rounded-2xl overflow-hidden bg-brand-parchment relative flex-shrink-0 shadow-md">
-                    <img src="${book.cover}" alt="${book.title}" class="w-full h-full object-cover"/>
+                    <img src="${E_HTML(book.cover)}" alt="${E_HTML(book.title)}" class="w-full h-full object-cover"/>
                 </div>
 
                 <div class="w-full sm:w-2/3 flex flex-col justify-between space-y-4">
                     <div>
                         <div class="flex justify-between items-center mb-1">
-                            <span class="text-xs font-bold uppercase tracking-widest text-brand-dustyRose">${book.genreLabel}</span>
-                            <span class="text-xs font-bold text-white bg-brand-rosewood px-3 py-1 rounded-full">${book.price}</span>
+                            <span class="text-xs font-bold uppercase tracking-widest text-brand-dustyRose">${E_HTML(book.genreLabel)}</span>
+                            <span class="text-xs font-bold text-white bg-brand-rosewood px-3 py-1 rounded-full">${E_HTML(book.price)}</span>
                         </div>
 
-                        <h2 class="font-display text-2xl sm:text-3xl font-bold text-brand-rosewood dark:text-white leading-tight mt-1">${book.title}</h2>
-                        <p class="text-xs text-gray-600 dark:text-gray-300 font-semibold mt-1">By ${book.author}</p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-3 leading-relaxed">${book.description}</p>
+                        <h2 class="font-display text-2xl sm:text-3xl font-bold text-brand-rosewood dark:text-white leading-tight mt-1">${E_HTML(book.title)}</h2>
+                        <p class="text-xs text-gray-600 dark:text-gray-300 font-semibold mt-1">By ${E_HTML(book.author)}</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-3 leading-relaxed">${E_HTML(book.description)}</p>
                     </div>
 
                     <div class="bg-brand-cream dark:bg-brand-darkCard p-4 rounded-2xl border border-brand-rosewood/15 dark:border-brand-darkBorder text-xs space-y-2 font-medium">
@@ -16807,20 +16785,20 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                         ${book.type === 'library' ? `
                             <div class="flex justify-between">
                                 <span class="text-gray-500">Stock Availability:</span>
-                                <b class="text-brand-sage">${book.totalCopies} total / ${book.availableCopies} available</b>
+                                <b class="text-brand-sage">${Number(book.totalCopies)} total / ${Number(book.availableCopies)} available</b>
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-gray-500">Library Shelf Location:</span>
-                                <b class="text-brand-rosewood dark:text-white">${book.location}</b>
+                                <b class="text-brand-rosewood dark:text-white">${E_HTML(book.location)}</b>
                             </div>
                         ` : `
                             <div class="flex justify-between">
                                 <span class="text-gray-500">${book.nexusOwned ? 'Listed by' : 'Anonymous Owner'}:</span>
-                                <b class="text-brand-dustyRose">${book.ownerAnonId}</b>
+                                <b class="text-brand-dustyRose">${E_HTML(book.ownerAnonId)}</b>
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-gray-500">Refundable Deposit:</span>
-                                <b class="text-brand-rosewood dark:text-white">${book.deposit}</b>
+                                <b class="text-brand-rosewood dark:text-white">${E_HTML(book.deposit)}</b>
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-gray-500">Pickup Station:</span>
@@ -16892,8 +16870,8 @@ textarea.pf-inp{resize:vertical;min-height:96px}
             renterRealName: currentUser.name,
             renterRoll: currentUser.rollNo,
             ownerAnonId: book.ownerAnonId,
-            ownerRealName: book.ownerRealName || "Sarah Jenkins",
-            ownerRoll: book.ownerRoll || "CS2026-012",
+            ownerRealName: book.ownerRealName || "Student Owner",
+            ownerRoll: book.ownerRoll || "",
             status: "PICKUP PENDING",
             renterOtp: `RENTER-${Math.floor(1000 + Math.random() * 9000)}`,
             ownerOtp: `OWNER-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -16942,12 +16920,12 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     <div class="flex flex-col justify-between flex-1 text-xs">
                         <div>
                             <div class="flex justify-between items-start">
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${badgeClass}">${b.status}</span>
-                                <span class="font-bold text-gray-500">${isOverdue ? `${Math.abs(b.daysRemaining)} Days Late` : `${b.daysRemaining} Days Left`}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${badgeClass}">${E_HTML(b.status)}</span>
+                                <span class="font-bold text-gray-500">${isOverdue ? `${Math.abs(Number(b.daysRemaining))} Days Late` : `${Number(b.daysRemaining)} Days Left`}</span>
                             </div>
-                            <h4 class="font-display text-base font-bold text-brand-rosewood dark:text-white mt-1 leading-tight">${b.title}</h4>
-                            <p class="text-gray-500 font-medium">${b.author}</p>
-                            <p class="text-[11px] text-gray-400 mt-1">Borrowed: ${b.borrowDate} • Due: ${b.dueDate}</p>
+                            <h4 class="font-display text-base font-bold text-brand-rosewood dark:text-white mt-1 leading-tight">${E_HTML(b.title)}</h4>
+                            <p class="text-gray-500 font-medium">${E_HTML(b.author)}</p>
+                            <p class="text-[11px] text-gray-400 mt-1">Borrowed: ${E_HTML(b.borrowDate)} • Due: ${E_HTML(b.dueDate)}</p>
                         </div>
                         
                         ${b.fine > 0 ? `
@@ -16966,10 +16944,10 @@ textarea.pf-inp{resize:vertical;min-height:96px}
             alertsList.innerHTML = notificationsList.filter(n => n.title.includes('Library')).map(n => `
                 <div class="p-3.5 rounded-xl bg-brand-parchment/70 dark:bg-brand-darkSurface border border-brand-rosewood/10 text-xs space-y-1">
                     <div class="flex justify-between items-center">
-                        <span class="font-bold text-brand-rosewood dark:text-white">${n.title}</span>
-                        <span class="text-[10px] text-gray-400">${n.time}</span>
+                        <span class="font-bold text-brand-rosewood dark:text-white">${E_HTML(n.title)}</span>
+                        <span class="text-[10px] text-gray-400">${E_HTML(n.time)}</span>
                     </div>
-                    <p class="text-gray-600 dark:text-gray-300 font-medium">${n.message}</p>
+                    <p class="text-gray-600 dark:text-gray-300 font-medium">${E_HTML(n.message)}</p>
                 </div>
             `).join('');
         }
@@ -17041,21 +17019,21 @@ textarea.pf-inp{resize:vertical;min-height:96px}
 
         const rentalBooks = booksData.filter(b => b.type === 'rent');
         grid.innerHTML = rentalBooks.map(b => `
-            <div onclick="openBookDetail(${b.id})" class="book-card bg-brand-cream dark:bg-brand-darkCard rounded-2xl p-4 border border-brand-rosewood/15 dark:border-brand-darkBorder flex flex-col h-full cursor-pointer shadow-sm">
+            <div onclick="openBookDetail(${Number(b.id)})" class="book-card bg-brand-cream dark:bg-brand-darkCard rounded-2xl p-4 border border-brand-rosewood/15 dark:border-brand-darkBorder flex flex-col h-full cursor-pointer shadow-sm">
                 <div class="relative w-full aspect-[3/4] rounded-xl mb-4 overflow-hidden bg-brand-parchment">
-                    <img src="${b.cover}" class="w-full h-full object-cover"/>
+                    <img src="${E_HTML(b.cover)}" class="w-full h-full object-cover"/>
                     <div class="absolute top-3 left-3 bg-brand-dustyRose text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase">
-                        ${b.ownerAnonId}
+                        ${E_HTML(b.ownerAnonId)}
                     </div>
                     <div class="absolute bottom-3 right-3 bg-brand-rosewood text-white text-xs font-bold px-3 py-1 rounded-lg">
-                        ${b.price}
+                        ${E_HTML(b.price)}
                     </div>
                 </div>
 
                 <div class="flex flex-col flex-1">
-                    <h4 class="font-display font-bold text-base text-brand-rosewood dark:text-white leading-tight mb-1">${b.title}</h4>
-                    <p class="text-xs text-gray-500 font-medium mb-3">By ${b.author}</p>
-                    <p class="text-[11px] text-gray-400 mt-auto">Refundable Deposit: ${b.deposit}</p>
+                    <h4 class="font-display font-bold text-base text-brand-rosewood dark:text-white leading-tight mb-1">${E_HTML(b.title)}</h4>
+                    <p class="text-xs text-gray-500 font-medium mb-3">By ${E_HTML(b.author)}</p>
+                    <p class="text-[11px] text-gray-400 mt-auto">Refundable Deposit: ${E_HTML(b.deposit)}</p>
                 </div>
             </div>
         `).join('');
@@ -17085,16 +17063,16 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     
                     <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4 border-b border-brand-rosewood/10 pb-4">
                         <div class="flex items-center gap-4">
-                            <img src="${req.cover}" class="w-14 h-20 object-cover rounded-xl shadow-sm"/>
+                            <img src="${E_HTML(req.cover)}" class="w-14 h-20 object-cover rounded-xl shadow-sm"/>
                             <div>
-                                <h4 class="font-display text-lg font-bold text-brand-rosewood dark:text-white">${req.title}</h4>
-                                <p class="text-xs text-gray-500 font-medium">Rental Price: ${req.price} • Deposit: ${req.deposit}</p>
-                                <p class="text-xs font-semibold text-brand-dustyRose mt-0.5">Counterparty: ${isRenter ? req.ownerAnonId : req.renterAnonId} (Anonymous)</p>
+                                <h4 class="font-display text-lg font-bold text-brand-rosewood dark:text-white">${E_HTML(req.title)}</h4>
+                                <p class="text-xs text-gray-500 font-medium">Rental Price: ${E_HTML(req.price)} • Deposit: ${E_HTML(req.deposit)}</p>
+                                <p class="text-xs font-semibold text-brand-dustyRose mt-0.5">Counterparty: ${E_HTML(isRenter ? req.ownerAnonId : req.renterAnonId)} (Anonymous)</p>
                             </div>
                         </div>
 
                         <span class="bg-brand-rosewood text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider self-start sm:self-center">
-                            Status: ${req.status}
+                            Status: ${E_HTML(req.status)}
                         </span>
                     </div>
 
@@ -17148,11 +17126,11 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         } else {
             container.innerHTML = myListings.map(b => `
                 <div class="bg-brand-cream dark:bg-brand-darkCard p-4 rounded-2xl border border-brand-rosewood/15 flex gap-4">
-                    <img src="${b.cover}" class="w-16 h-24 object-cover rounded-xl"/>
+                    <img src="${E_HTML(b.cover)}" class="w-16 h-24 object-cover rounded-xl"/>
                     <div class="flex flex-col justify-between flex-1 text-xs">
                         <div>
-                            <h4 class="font-bold text-brand-rosewood dark:text-white">${b.title}</h4>
-                            <p class="text-gray-500">${b.price}</p>
+                            <h4 class="font-bold text-brand-rosewood dark:text-white">${E_HTML(b.title)}</h4>
+                            <p class="text-gray-500">${E_HTML(b.price)}</p>
                         </div>
                         <span class="text-[10px] font-bold text-brand-sage">Active Listing</span>
                     </div>
@@ -17458,8 +17436,10 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         const targetBook = booksData.find(b => b.id === 5);
         if (targetBook) targetBook.availableCopies += 1;
 
-        // Clear fine for student
-        const student = librarianStudentsList.find(s => s.name === "H M Nanditha");
+        // Clear fine for selected student record if present
+        const selEl = document.getElementById('returnBorrowerName');
+        const selName = selEl ? selEl.textContent.trim() : '';
+        const student = librarianStudentsList.find(s => s.name === selName);
         if (student) student.fineBalance = 0;
 
         showToast('Recorded physical return! Stock updated & fine cleared.', 'success');
@@ -17474,16 +17454,16 @@ textarea.pf-inp{resize:vertical;min-height:96px}
             <div class="bg-brand-cream dark:bg-brand-darkCard p-5 rounded-2xl border border-brand-rosewood/15 space-y-3 text-xs">
                 <div class="flex justify-between items-start">
                     <div>
-                        <h4 class="font-bold text-base text-brand-rosewood dark:text-white">${s.name}</h4>
-                        <span class="text-gray-500">Roll: ${s.rollNo} • ${s.dept}</span>
+                        <h4 class="font-bold text-base text-brand-rosewood dark:text-white">${E_HTML(s.name)}</h4>
+                        <span class="text-gray-500">Roll: ${E_HTML(s.rollNo)} • ${E_HTML(s.dept)}</span>
                     </div>
                     
                 </div>
 
                 <div class="bg-brand-parchment dark:bg-brand-darkSurface p-3 rounded-xl space-y-1">
-                    <div class="flex justify-between"><span>Borrowed Books:</span> <b>${s.borrowedCount}</b></div>
-                    <div class="flex justify-between"><span>Fine Balance:</span> <b class="text-brand-burgundy">₹${s.fineBalance}</b></div>
-                    <div class="flex justify-between"><span>Phone:</span> <b>${s.phone}</b></div>
+                    <div class="flex justify-between"><span>Borrowed Books:</span> <b>${Number(s.borrowedCount || 0)}</b></div>
+                    <div class="flex justify-between"><span>Fine Balance:</span> <b class="text-brand-burgundy">₹${Number(s.fineBalance || 0)}</b></div>
+                    <div class="flex justify-between"><span>Phone:</span> <b>${E_HTML(s.phone)}</b></div>
                 </div>
             </div>
         `).join('');
@@ -17566,16 +17546,16 @@ textarea.pf-inp{resize:vertical;min-height:96px}
             <div class="bg-brand-cream dark:bg-brand-darkCard p-6 rounded-3xl border border-brand-rosewood/15 space-y-4 shadow-sm">
                 <div class="flex justify-between items-start">
                     <div>
-                        <span class="text-[10px] font-bold uppercase text-brand-dustyRose">${r.status}</span>
-                        <h4 class="font-display text-lg font-bold text-brand-rosewood dark:text-white">${r.title}</h4>
+                        <span class="text-[10px] font-bold uppercase text-brand-dustyRose">${E_HTML(r.status)}</span>
+                        <h4 class="font-display text-lg font-bold text-brand-rosewood dark:text-white">${E_HTML(r.title)}</h4>
                     </div>
-                    <span class="bg-brand-rosewood text-white text-[10px] font-bold px-2.5 py-1 rounded-full">${r.price}</span>
+                    <span class="bg-brand-rosewood text-white text-[10px] font-bold px-2.5 py-1 rounded-full">${E_HTML(r.price)}</span>
                 </div>
 
                 <!-- ADMIN REAL IDENTITIES DISPLAY (RULE 16) -->
                 <div class="bg-brand-parchment dark:bg-brand-darkSurface p-3 rounded-xl text-xs space-y-1">
-                    <div class="flex justify-between"><span>Renter Real Name:</span> <b>${r.renterRealName} (${r.renterRoll})</b></div>
-                    <div class="flex justify-between"><span>Owner Real Name:</span> <b>${r.ownerRealName} (${r.ownerRoll})</b></div>
+                    <div class="flex justify-between"><span>Renter Real Name:</span> <b>${E_HTML(r.renterRealName)} (${E_HTML(r.renterRoll)})</b></div>
+                    <div class="flex justify-between"><span>Owner Real Name:</span> <b>${E_HTML(r.ownerRealName)} (${E_HTML(r.ownerRoll)})</b></div>
                 </div>
 
                 <!-- DUAL OTP INPUT FORM (RULE 13 & 14) -->
@@ -17583,15 +17563,15 @@ textarea.pf-inp{resize:vertical;min-height:96px}
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-gray-500">Verify Renter OTP *</label>
-                            <input id="inputRenterOtp_${r.id}" type="text" placeholder="${r.renterOtp}" class="w-full bg-white dark:bg-brand-darkCard border border-brand-rosewood/20 rounded-xl p-2.5 text-xs font-mono font-bold text-center text-brand-rosewood uppercase"/>
+                            <input id="inputRenterOtp_${E_HTML(r.id)}" type="text" placeholder="${E_HTML(r.renterOtp)}" class="w-full bg-white dark:bg-brand-darkCard border border-brand-rosewood/20 rounded-xl p-2.5 text-xs font-mono font-bold text-center text-brand-rosewood uppercase"/>
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-gray-500">Verify Owner OTP *</label>
-                            <input id="inputOwnerOtp_${r.id}" type="text" placeholder="${r.ownerOtp}" class="w-full bg-white dark:bg-brand-darkCard border border-brand-rosewood/20 rounded-xl p-2.5 text-xs font-mono font-bold text-center text-brand-rosewood uppercase"/>
+                            <input id="inputOwnerOtp_${E_HTML(r.id)}" type="text" placeholder="${E_HTML(r.ownerOtp)}" class="w-full bg-white dark:bg-brand-darkCard border border-brand-rosewood/20 rounded-xl p-2.5 text-xs font-mono font-bold text-center text-brand-rosewood uppercase"/>
                         </div>
                     </div>
 
-                    <button onclick="handleAdminConfirmExchange('${r.id}')" class="w-full bg-brand-rosewood hover:bg-brand-rosewoodHover text-white text-xs font-bold py-3 rounded-full shadow">
+                    <button onclick="handleAdminConfirmExchange('${E_HTML(r.id)}')" class="w-full bg-brand-rosewood hover:bg-brand-rosewoodHover text-white text-xs font-bold py-3 rounded-full shadow">
                         Admin Verify Dual OTPs & Confirm Exchange
                     </button>
                 </div>
@@ -17619,25 +17599,20 @@ textarea.pf-inp{resize:vertical;min-height:96px}
     function renderAdminPrivacyTable() {
         const tbody = document.getElementById('adminPrivacyTableBody');
         if (!tbody) return;
-
-        tbody.innerHTML = `
+        const rows = (librarianStudentsList || []).filter(s => s && s.rollNo);
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="py-4 px-4 text-center text-xs text-gray-500">No student privacy records loaded yet.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map(s => `
             <tr class="hover:bg-brand-parchment/50">
-                <td class="py-3 px-4 font-bold text-brand-dustyRose">Owner #A47</td>
-                <td class="py-3 px-4 font-bold text-brand-rosewood dark:text-white">Sarah Jenkins</td>
-                <td class="py-3 px-4 font-mono">CS2026-012</td>
-                <td class="py-3 px-4">Computer Science</td>
-                <td class="py-3 px-4">+91 9876543299</td>
-                <td class="py-3 px-4">sarah@univ.edu</td>
-            </tr>
-            <tr class="hover:bg-brand-parchment/50">
-                <td class="py-3 px-4 font-bold text-brand-dustyRose">Renter #B21</td>
-                <td class="py-3 px-4 font-bold text-brand-rosewood dark:text-white">H M Nanditha</td>
-                <td class="py-3 px-4 font-mono">CS2026-042</td>
-                <td class="py-3 px-4">Computer Science</td>
-                <td class="py-3 px-4">+91 9876543210</td>
-                <td class="py-3 px-4">nanditha@univ.edu</td>
-            </tr>
-        `;
+                <td class="py-3 px-4 font-bold text-brand-dustyRose">${E_HTML(s.anonId || 'Student')}</td>
+                <td class="py-3 px-4 font-bold text-brand-rosewood dark:text-white">${E_HTML(s.name || '')}</td>
+                <td class="py-3 px-4 font-mono">${E_HTML(s.rollNo || '')}</td>
+                <td class="py-3 px-4">${E_HTML(s.dept || '')}</td>
+                <td class="py-3 px-4">${E_HTML(s.phone || '')}</td>
+                <td class="py-3 px-4">${E_HTML(s.email || '')}</td>
+            </tr>`).join('');
     }
 
     function renderAdminLedgerTable() {
@@ -17646,14 +17621,14 @@ textarea.pf-inp{resize:vertical;min-height:96px}
 
         tbody.innerHTML = transactionsList.map(t => `
             <tr class="hover:bg-brand-parchment/50">
-                <td class="py-3 px-4 font-mono font-bold">${t.id}</td>
-                <td class="py-3 px-4 font-bold">${t.title}</td>
-                <td class="py-3 px-4"><span class="bg-brand-rosewood/10 text-brand-rosewood text-[10px] font-bold px-2 py-0.5 rounded">${t.type}</span></td>
-                <td class="py-3 px-4">${t.date}</td>
-                <td class="py-3 px-4 font-bold">${t.amount}</td>
-                <td class="py-3 px-4"><span class="bg-brand-sage/10 text-brand-sage text-[10px] font-bold px-2 py-0.5 rounded">${t.status}</span></td>
+                <td class="py-3 px-4 font-mono font-bold">${E_HTML(t.id)}</td>
+                <td class="py-3 px-4 font-bold">${E_HTML(t.title)}</td>
+                <td class="py-3 px-4"><span class="bg-brand-rosewood/10 text-brand-rosewood text-[10px] font-bold px-2 py-0.5 rounded">${E_HTML(t.type)}</span></td>
+                <td class="py-3 px-4">${E_HTML(t.date)}</td>
+                <td class="py-3 px-4 font-bold">${E_HTML(t.amount)}</td>
+                <td class="py-3 px-4"><span class="bg-brand-sage/10 text-brand-sage text-[10px] font-bold px-2 py-0.5 rounded">${E_HTML(t.status)}</span></td>
                 <td class="py-3 px-4 text-right">
-                    <button onclick="previewReceipt('${t.id}')" class="text-xs font-bold text-brand-rosewood hover:underline">View Receipt</button>
+                    <button onclick="previewReceipt('${E_HTML(t.id)}')" class="text-xs font-bold text-brand-rosewood hover:underline">View Receipt</button>
                 </td>
             </tr>
         `).join('');
@@ -17717,10 +17692,10 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         container.innerHTML = notificationsList.map(n => `
             <div class="p-3 rounded-2xl bg-brand-parchment/60 dark:bg-brand-darkCard border border-brand-rosewood/10 text-xs space-y-1">
                 <div class="flex justify-between items-center">
-                    <span class="font-bold text-brand-rosewood dark:text-white">${n.title}</span>
-                    <span class="text-[10px] text-gray-400">${n.time}</span>
+                    <span class="font-bold text-brand-rosewood dark:text-white">${E_HTML(n.title)}</span>
+                    <span class="text-[10px] text-gray-400">${E_HTML(n.time)}</span>
                 </div>
-                <p class="text-gray-600 dark:text-gray-300 font-medium">${n.message}</p>
+                <p class="text-gray-600 dark:text-gray-300 font-medium">${E_HTML(n.message)}</p>
             </div>
         `).join('');
     }
@@ -17744,7 +17719,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         const bgStyle = type === 'success' ? 'bg-brand-sage text-white' : type === 'warning' ? 'bg-brand-burgundy text-white' : 'bg-brand-rosewood text-white';
         
         toast.className = `${bgStyle} px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 pointer-events-auto border border-white/20 transform transition-all duration-300`;
-        toast.innerHTML = `<span class="material-symbols-outlined text-base">${type === 'success' ? 'check_circle' : 'info'}</span><span>${msg}</span>`;
+        toast.innerHTML = `<span class="material-symbols-outlined text-base">${type === 'success' ? 'check_circle' : 'info'}</span><span>${E_HTML(msg)}</span>`;
 
         container.appendChild(toast);
 
@@ -17770,10 +17745,10 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         const list = booksData.filter(b => b.type === 'library' && (!q || (b.title + b.author + b.genreLabel).toLowerCase().includes(q)));
         tbody.innerHTML = list.map(b => `
             <tr class="hover:bg-brand-parchment/50 dark:hover:bg-brand-darkSurface transition-colors">
-                <td class="py-3 px-4"><b class="text-brand-rosewood dark:text-white block">${b.title}</b><span class="text-gray-500">${b.author}</span></td>
-                <td class="py-3 px-4 font-bold text-brand-dustyRose">${b.genreLabel}</td>
-                <td class="py-3 px-4 font-bold">${b.totalCopies} Copies</td>
-                <td class="py-3 px-4 font-bold text-brand-sage">${b.availableCopies} Available</td>
+                <td class="py-3 px-4"><b class="text-brand-rosewood dark:text-white block">${E_HTML(b.title)}</b><span class="text-gray-500">${E_HTML(b.author)}</span></td>
+                <td class="py-3 px-4 font-bold text-brand-dustyRose">${E_HTML(b.genreLabel)}</td>
+                <td class="py-3 px-4 font-bold">${Number(b.totalCopies)} Copies</td>
+                <td class="py-3 px-4 font-bold text-brand-sage">${Number(b.availableCopies)} Available</td>
                 <td class="py-3 px-4">${b.availableCopies <= 0 ? '<span class="bg-red-500/10 text-red-600 text-[10px] font-bold px-2 py-0.5 rounded">Out of Stock</span>' : b.availableCopies === 1 ? '<span class="bg-amber-500/10 text-amber-600 text-[10px] font-bold px-2 py-0.5 rounded">Low Stock</span>' : '<span class="bg-brand-sage/10 text-brand-sage text-[10px] font-bold px-2 py-0.5 rounded">In Stock</span>'}</td>
                 <td class="py-3 px-4 text-right whitespace-nowrap">
                     <input id="stockQty_${b.id}" type="number" min="1" placeholder="Qty" class="w-16 bg-white dark:bg-brand-darkCard border border-brand-rosewood/20 rounded-lg p-1.5 text-xs text-center outline-none">
@@ -18077,7 +18052,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
             <p class="text-gray-600 dark:text-gray-300 font-medium">${n.message}</p>
             <div class="flex justify-between text-[10px] font-bold"><span class="text-brand-dustyRose">${n.category || catOf(n)}</span><button onclick="const x=notificationsList.find(k=>k.id==='${n.id}'||k.id==${JSON.stringify(n.id)});if(x){x.read=!x.read;renderNotificationsList()}" class="underline">${n.read ? 'Mark unread' : 'Mark read'}</button></div></div>`).join('') || '<p class="text-xs text-gray-500 font-bold p-2">No notifications in this category.</p>';
     }
-    setupCatalogControls(); renderNotificationsList(); renderBookGrid();
+    setupCatalogControls(); renderNotificationsList();
     setInterval(checkReminders, 5000);
     renderNavLinks();
 
@@ -19310,13 +19285,14 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         return out;
     }
     function nxCoverUrl(b) {
+        if (b && b.cover) return Promise.resolve(b.cover);
         if (nxCovers[b.id]) return nxCovers[b.id];
         const i = String(b.isbn || '').replace(/[^0-9Xx]/g, '');
-        const direct = i ? [`https://books.google.com/books/content?vid=ISBN${i}&printsec=frontcover&img=1&zoom=1`, `https://covers.openlibrary.org/b/isbn/${i}-L.jpg?default=false`] : [];
+        const direct = i ? [`https://books.google.com/books/content?vid=ISBN${i}&printsec=frontcover&img=1&zoom=1`] : [];
         const test = u => new Promise(res => { const im = new Image(); im.onload = () => res(im.naturalWidth >= 100 && im.naturalHeight >= 150 && im.naturalHeight / im.naturalWidth > 1.15 && im.naturalHeight / im.naturalWidth < 1.8); im.onerror = () => res(false); im.src = u; });
         return nxCovers[b.id] = (async () => {
             for (const u of [...await nxApiCovers(b), ...direct]) if (await test(u)) return u;
-            return null;
+            return (typeof window.bnxCoverArt === 'function') ? window.bnxCoverArt(b) : null;
         })();
     }
     function nxFillCovers(root, list) {
@@ -19377,7 +19353,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         stage.onkeydown = e => { if (e.key === 'Enter') openBookDetail(nxHero.pool[nxHero.i].id); if (e.key === 'ArrowRight') nxHeroGo(nxHero.i + 1); if (e.key === 'ArrowLeft') nxHeroGo(nxHero.i - 1); };
         nxHeroDrag(stage);
         const f = pool[nxHero.i];
-        stage.innerHTML = pool.map(b => `<div class="nx-slide" data-pos="h">${nxTc(b)}<img data-cid="${b.id}" alt="Cover of ${nxEsc(b.title)} by ${nxEsc(b.author)}"></div>`).join('') +
+        stage.innerHTML = pool.map(b => `<div class="nx-slide" data-pos="h">${nxTc(b)}<img data-cid="${b.id}" loading="lazy" decoding="async" alt="Cover of ${nxEsc(b.title)} by ${nxEsc(b.author)}"></div>`).join('') +
             `<div class="nx-stage__cap"><span class="nx-stage__tag">Trending on campus</span><b>${nxEsc(f.title)}</b><span class="nx-stage__by">${nxEsc(f.author)} · ${nxStatus(f)[0]}</span><span class="nx-dots">${pool.map((b, k) => `<button type="button" aria-label="Show ${nxEsc(b.title)}" class="${k === nxHero.i ? 'on' : ''}" onclick="event.stopPropagation();nxHeroGo(${k})"></button>`).join('')}</span></div>` +
             `<button type="button" class="nx-hnav nx-hnav--l" aria-label="Previous book" onclick="event.stopPropagation();nxHeroGo(nxHero.i-1)"><span class="material-symbols-outlined">arrow_back</span></button><button type="button" class="nx-hnav nx-hnav--r" aria-label="Next book" onclick="event.stopPropagation();nxHeroGo(nxHero.i+1)"><span class="material-symbols-outlined">arrow_forward</span></button>`;
         nxFillCovers(stage, pool); nxHeroPos();
@@ -19398,7 +19374,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         const sig = list.map(b => `${b.id}:${b.availableCopies}:${b.type}`).join('|');
         if (sig === nxShelfSig && el.firstElementChild) return; nxShelfSig = sig;
         const keepLeft = el.scrollLeft;
-        el.innerHTML = list.map(b => { const [s, c] = nxStatus(b); return `<button class="nx-book" onclick="openBookDetail(${b.id})" aria-label="${nxEsc(b.title)} by ${nxEsc(b.author)}"><span class="nx-book__cover">${nxTc(b)}<img data-cid="${b.id}" alt=""></span><span class="nx-book__t">${nxEsc(b.title)}</span><span class="nx-book__a">${nxEsc(b.author)}</span><span class="nx-book__meta">${b.rating ? `<span>★ ${b.rating}</span>` : ''}<span class="nx-badge ${c}">${s}</span></span><span class="nx-book__go">View details →</span></button>`; }).join('') +
+        el.innerHTML = list.map(b => { const [s, c] = nxStatus(b); return `<button class="nx-book" onclick="openBookDetail(${b.id})" aria-label="${nxEsc(b.title)} by ${nxEsc(b.author)}"><span class="nx-book__cover">${nxTc(b)}<img data-cid="${b.id}" loading="lazy" decoding="async" alt=""></span><span class="nx-book__t">${nxEsc(b.title)}</span><span class="nx-book__a">${nxEsc(b.author)}</span><span class="nx-book__meta">${b.rating ? `<span>★ ${b.rating}</span>` : ''}<span class="nx-badge ${c}">${s}</span></span><span class="nx-book__go">View details →</span></button>`; }).join('') +
             `<button type="button" class="nx-more" onclick="nxExploreMore()" aria-label="Explore more books in the catalog"><span>Explore More</span><span class="material-symbols-outlined">arrow_forward</span></button>`;
         el.scrollLeft = keepLeft;
         nxFillCovers(el, list);
@@ -19889,9 +19865,8 @@ textarea.pf-inp{resize:vertical;min-height:96px}
     const NX_GENRES = ['Fiction', 'Non-fiction', 'Science', 'Mathematics', 'Computer Science', 'Engineering', 'Literature', 'Philosophy', 'History', 'Academic/Textbook', 'Self-help', 'Biography'];
     const profOrd = n => ({ 1: '1st', 2: '2nd', 3: '3rd' }[n] || n + 'th');
     /* ---- college records (stand-in for the college database; keyed by USN). Official fields + Secret ID live here, never in user-editable state ---- */
-    const NX_COLLEGE_X = { 'CS2026-042': { year: 3, semester: 5, branch: 'Computer Science & Engineering', dob: '14 Aug 2005', secretId: currentUser.anonId }, 'EC2026-018': { year: 2, semester: 3, branch: 'Electronics & Communication Engineering', dob: '02 Mar 2006', secretId: 'ID-C14' }, 'MA2026-009': { year: 4, semester: 7, branch: 'Information Science & Engineering', dob: '21 Nov 2004', secretId: 'ID-D09' } };
-    const NX_COLLEGE = {}; librarianStudentsList.forEach(r => { const x = NX_COLLEGE_X[r.rollNo]; if (x) NX_COLLEGE[r.rollNo] = { usn: r.rollNo, name: r.name, email: r.email, phone: r.phone, dept: r.dept, college: 'A Legacy Bound in Books', ...x }; });
-    if (NX_COLLEGE['CS2026-042']) NX_COLLEGE['CS2026-042'].email = 'booknexus.student@gmail.com';
+    const NX_COLLEGE_X = {};
+    const NX_COLLEGE = {};
     const NX_USN_RE = /^[A-Z]{2}\d{4}-\d{3}$/, nxUsnNorm = v => String(v || '').toUpperCase().replace(/\s+/g, '');
     const nxOfficial = r => ({ name: r.name, email: r.email, phone: r.phone, studentId: r.usn, college: r.college, dept: r.dept, branch: r.branch, year: String(r.year), semester: String(r.semester), dob: r.dob, secretId: r.secretId });
     const NX_PROF_KEY = 'bnx_profiles_v1';
@@ -20218,7 +20193,7 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         };
         const hasP = !!N.phone, contactUI = () => `<div id="pf_contactMethods" tabindex="-1"><div class="pf-gp" role="group" aria-label="Preferred contact">${Object.entries(PF_CONTACT).map(([k, l]) => { const off = k === 'phone' && !hasP; return `<button type="button" aria-pressed="${profDraft.contactMethods.includes(k)}" ${off ? 'disabled title="No phone number on file"' : ''} onclick="profContact('${k}')">${l}</button>`; }).join('')}</div>${err('contactMethods')}</div>`;
         const editor = editing ? `<section class="pf-card pf-rise" id="pfsec-editor"><div class="pf-ch"><div><h3><span class="material-symbols-outlined">edit_note</span>Edit Profile</h3><p class="pf-sub">${ST ? 'Upload your photo under your picture above. Your role and official details are set by the college and stay locked.' : 'Upload your photo under your picture above. Official details stay locked and come from college records.'}</p></div></div>
-          <div class="pf-grp"><div class="pf-gh"><h4>What should we call you?</h4></div>${inT('nickname', 'Your name on Book NEXUS', { max: 30, ph: 'e.g. Nandi' })}<p class="pf-sub" style="margin:0">Optional. Your official name and USN are never replaced.</p></div>
+          <div class="pf-grp"><div class="pf-gh"><h4>What should we call you?</h4></div>${inT('nickname', 'Your name on Book NEXUS', { max: 40, ph: 'e.g. Nandi' })}<p class="pf-sub" style="margin:0">Optional. Your official name and USN are never replaced.</p></div>
           <div class="pf-grp"><div class="pf-gh"><h4>About me</h4><span class="pf-sub" style="margin:0">Shown in your profile header</span></div><div class="pf-fe"><textarea id="pf_bio" class="pf-inp ${profErrors.bio ? 'bad' : ''}" rows="4" maxlength="300" aria-label="About me" placeholder="Tell fellow readers a little about you: what you read, what you’re curious about." oninput="profSet('bio',this.value)">${E(profDraft.bio)}</textarea><div style="display:flex;justify-content:space-between;gap:8px">${err('bio')}<span id="bioCount" class="pf-sub">${profDraft.bio.length}/300</span></div></div></div>
           <div class="pf-grp"><div class="pf-gh"><h4>How can we reach you?</h4><span class="pf-sub" style="margin:0">Choose one or more</span></div>${contactUI()}</div>
           ${ST ? '' : `<div class="pf-grp"><div class="pf-gh"><h4>Books you like</h4></div>${quizUI()}</div>`}${saveBar()}</section>` : '';
@@ -20494,8 +20469,9 @@ textarea.pf-inp{resize:vertical;min-height:96px}
         const action = out ? remBtn(b) : lib ? `<div class="cx-note"><span class="material-symbols-outlined">local_library</span>Borrow in person</div>`
             : `<button type="button" class="cx-btn cx-btn--primary" onclick="event.stopPropagation();cxOpenRent(${b.id})">Request Student Rental</button>`;
         const tag = nxOffer && NX_OFFERS[nxOffer] ? `<span class="cx-tag">${nxOffer === 'sale' && NX_SALE[b.id] ? NX_SALE[b.id] + '% off' : 'Offer applies'}</span>` : '';
+        const cardImg = b.cover || (typeof window.bnxCoverArt === 'function' ? window.bnxCoverArt(b) : '');
         return `<article class="cx-card" tabindex="0" onclick="openBookDetail(${b.id})" onkeydown="if(event.key==='Enter'&&event.target===this)openBookDetail(${b.id})" aria-label="${esc(b.title)}">
-            <div class="cx-cover"><img src="${esc(b.cover)}" alt="Cover of ${esc(b.title)}" loading="lazy">
+            <div class="cx-cover"><img src="${esc(cardImg)}" alt="Cover of ${esc(b.title)}" loading="lazy" decoding="async">
                 <span class="cx-type ${lib ? '' : 'cx-type--rent'}">${lib ? 'Library' : 'Student rental'}</span>${tag}
                 <button type="button" class="cx-save" onclick="event.stopPropagation();toggleSaveBook(${b.id})" aria-label="${saved ? 'Remove from saved' : 'Save for later'}"><span class="material-symbols-outlined" style="font-variation-settings:'FILL' ${saved ? 1 : 0}">bookmark</span></button></div>
             <div class="cx-body">
@@ -20508,13 +20484,26 @@ textarea.pf-inp{resize:vertical;min-height:96px}
     }
 
     /* ---------- main render ---------- */
+    let cxFilterSig = '';
+    let cxVisibleLimit = 36;
+    window.cxShowMore = function () { cxVisibleLimit += 36; window.renderBookGrid(); };
     window.renderBookGrid = function () {
         const grid = $('bookGrid'); if (!grid) return;
         const l = results();
+        const sig = JSON.stringify([activeFilters, deptSel, genreSel, availSel, condSel, sortKey, nxOffer]);
+        if (sig !== cxFilterSig) { cxFilterSig = sig; cxVisibleLimit = 36; }
         renderBar(); renderChips();
         if (openKey) renderPop();
         $('resultsCounterText').textContent = `Showing ${l.length} book${l.length === 1 ? '' : 's'}`;
-        grid.innerHTML = l.length ? l.map(card).join('') : `<div class="cx-empty"><span class="material-symbols-outlined">search_off</span><h3>No books found</h3><p>Try a different search or remove some filters.</p><button type="button" class="cx-btn cx-btn--primary" onclick="resetAllFilters()">Clear Filters</button></div>`;
+        if (!l.length) {
+            grid.innerHTML = `<div class="cx-empty"><span class="material-symbols-outlined">search_off</span><h3>No books found</h3><p>Try a different search or remove some filters.</p><button type="button" class="cx-btn cx-btn--primary" onclick="resetAllFilters()">Clear Filters</button></div>`;
+        } else {
+            const shown = l.slice(0, cxVisibleLimit);
+            const moreBtn = l.length > shown.length
+                ? `<div style="grid-column:1/-1;display:flex;justify-content:center;padding:12px 0"><button type="button" class="cx-btn cx-btn--ghost" onclick="cxShowMore()">Show more books (${l.length - shown.length} remaining)</button></div>`
+                : '';
+            grid.innerHTML = shown.map(card).join('') + moreBtn;
+        }
         const m = $('bookDetailModal'); if (detailId != null && m && !m.classList.contains('hidden')) detail(detailId);
     };
     window.applyFilters = () => window.renderBookGrid();
@@ -20729,21 +20718,21 @@ ${sub ? `<text x="150" y="${(y0 + L.length * lh + 6).toFixed(1)}" text-anchor="m
     }
     window.bnxCoverArt = art;
 
-    /* ---------- finding the real cover: several free sources, tried in order, each one checked before it is used ---------- */
+    /* ---------- finding the real cover: several free sources, tried on demand, each checked before use ---------- */
     let live = 0; const wait = [];
-    const pump = () => { while (live < 16 && wait.length) { live++; wait.shift()(); } };
+    const pump = () => { while (live < 8 && wait.length) { live++; wait.shift()(); } };
     const slot = hi => new Promise(go => { hi ? wait.unshift(go) : wait.push(go); pump(); });
     const release = () => { live--; pump(); };
     const probe = u => new Promise(res => {
         const im = new Image(); let fin = false;
         const end = v => { if (fin) return; fin = true; clearTimeout(t); im.onload = im.onerror = null; res(v); };
-        const t = setTimeout(() => end(false), 8000);
+        const t = setTimeout(() => end(false), 6000);
         im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight, r = h / (w || 1); end(w >= 200 && h >= 280 && r > 1.1 && r < 1.95); };
         im.onerror = () => end(false);
         im.src = u;
     });
     const first = async list => { for (const u of list) if (await probe(u)) return u; return null; };
-    const getJSON = async u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); try { const r = await fetch(u, { signal: c.signal }); return r.ok ? await r.json() : null; } catch (e) { return null; } finally { clearTimeout(t); } };
+    const getJSON = async u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 6000); try { const r = await fetch(u, { signal: c.signal }); return r.ok ? await r.json() : null; } catch (e) { return null; } finally { clearTimeout(t); } };
     const words = t => String(t).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 3);
     const lead = a => String(a || '').split(/\s*(?:&|,| and | et al)\s*/)[0].replace(/\(.*?\)/g, '').trim();
     const gb = id => [`https://books.google.com/books/content?id=${id}&printsec=frontcover&img=1&zoom=1&w=500`, `https://books.google.com/books/content?id=${id}&printsec=frontcover&img=1&zoom=1`];
@@ -20760,18 +20749,14 @@ ${sub ? `<text x="150" y="${(y0 + L.length * lh + 6).toFixed(1)}" text-anchor="m
     }
     const anyOf = arr => Promise.any(arr.map(p => p.then(x => x || Promise.reject()))).catch(() => null);
     async function find(b) {
-        const i = digits(b.isbn), i10 = isbn10(i), main = String(b.title).split(':')[0].trim(), need = words(main), st = [];
-        if (i) st.push(`https://covers.openlibrary.org/b/isbn/${i}-L.jpg?default=false`);
-        if (i10) st.push(`https://m.media-amazon.com/images/P/${i10}.01.LZZZZZZZ.jpg`, `https://images-na.ssl-images-amazon.com/images/P/${i10}.01.LZZZZZZZ.jpg`);
-        const early = anyOf(st.map(u => probe(u).then(ok => ok ? u : null)));
-        const quick = await Promise.race([early, new Promise(r => setTimeout(() => r('t'), 2500))]);
-        if (quick && quick !== 't') return quick;
-        const late = [early];
+        const i = digits(b.isbn), i10 = isbn10(i), main = String(b.title).split(':')[0].trim(), need = words(main);
+        const late = [];
         if (i) late.push(viaGoogle(`isbn:${i}`, []));
         late.push(viaOL(b), viaGoogle(`intitle:${main} inauthor:${lead(b.author)}`, need));
+        if (i10) late.push(first([`https://m.media-amazon.com/images/P/${i10}.01.LZZZZZZZ.jpg`, `https://images-na.ssl-images-amazon.com/images/P/${i10}.01.LZZZZZZZ.jpg`]));
         return anyOf(late);
     }
-    const memo = new Map(), tried = new WeakSet();
+    const memo = new Map();
     function cover(b, hi) {
         const m = memo.get(b.id); if (m && m.b === b) return m.p;
         const ck = 'bnxd:' + (digits(b.isbn) || b.title); let hit = null; try { hit = localStorage.getItem(ck); } catch (e) { } if (hit) { const q = Promise.resolve(hit); memo.set(b.id, { b, p: q }); return q; }
@@ -20779,7 +20764,6 @@ ${sub ? `<text x="150" y="${(y0 + L.length * lh + 6).toFixed(1)}" text-anchor="m
         memo.set(b.id, { b, p }); return p;
     }
 
-    /* ---------- put the real cover everywhere that book is shown ---------- */
     const map = Object.create(null);
     const swap = (im, u) => { im.dataset.bnx = '1'; im.removeAttribute('srcset'); im.src = u; };
     function apply(b, u) {
@@ -20790,32 +20774,27 @@ ${sub ? `<text x="150" y="${(y0 + L.length * lh + 6).toFixed(1)}" text-anchor="m
         }
         b.cover = u;
     }
-    const fix = im => { const s = im.getAttribute('src'); if (s && map[s] && !im.dataset.bnx) swap(im, map[s]); };
-    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG') fix(n); else if (n.querySelectorAll) n.querySelectorAll('img').forEach(fix); }))).observe(document.body, { childList: true, subtree: true });
-    function scan() {
-        [...booksData].sort((x, y) => (y.demand || 0) - (x.demand || 0)).forEach(b => {
-            if (!b || !b.title || tried.has(b) || !SEEDED.test(b.cover || '')) return;
-            tried.add(b); cover(b).then(u => apply(b, u));
-        });
-    }
-    /* Home gallery / hero use this: real cover first, designed cover if nothing can be found */
-    if (typeof nxCoverUrl === 'function') nxCoverUrl = b => SEEDED.test(b.cover || '') ? cover(b, true).then(u => { apply(b, u); return u || art(b); }) : Promise.resolve(b.cover || art(b));
+    /* Home gallery / hero use this: existing book cover, Google Books / Open Library lookup if missing, designed SVG fallback */
+    if (typeof nxCoverUrl === 'function') nxCoverUrl = b => (!b || b.cover) ? Promise.resolve((b && b.cover) || art(b)) : cover(b, true).then(u => { if (u) apply(b, u); return u || art(b); });
     if (typeof nxFillCovers === 'function') nxFillCovers = function (root, list) {
         list.forEach(b => {
-            const q = `img[data-cid="${b.id}"]`, a = art(b);
-            root.querySelectorAll(q).forEach(im => { if (!im.getAttribute('src')) { im.onload = () => im.classList.add('ld'); im.src = a; } });
-            nxCoverUrl(b).then(u => { if (!u) return; root.querySelectorAll(q).forEach(im => { im.onload = () => im.classList.add('ld'); if (im.getAttribute('src') !== u) im.src = u; }); });
+            const q = `img[data-cid="${b.id}"]`;
+            if (b && b.cover) {
+                root.querySelectorAll(q).forEach(im => { im.onload = () => im.classList.add('ld'); if (im.getAttribute('src') !== b.cover) im.src = b.cover; });
+            } else {
+                const a = art(b);
+                root.querySelectorAll(q).forEach(im => { if (!im.getAttribute('src')) { im.onload = () => im.classList.add('ld'); im.src = a; } });
+                nxCoverUrl(b).then(u => { if (!u) return; root.querySelectorAll(q).forEach(im => { im.onload = () => im.classList.add('ld'); if (im.getAttribute('src') !== u) im.src = u; }); });
+            }
         });
     };
     window.bnxCover = cover;
-    scan(); setInterval(scan, 1000);
 })();
 </script>
 <script id="bnxNoBroken">
-/* Book NEXUS: a book image can never stay broken or blank - it is re-resolved to the real cover, and only if no source has one does the designed cover appear */
+/* Book NEXUS: fall back via cover lookups or designed SVG cover only when an image errors (keeps loading="lazy") */
 (function () {
     'use strict';
-    const byCover = u => (window.booksData || (typeof booksData !== 'undefined' ? booksData : [])).find(b => b && b.cover === u);
     const bookOf = im => {
         const s = im.getAttribute('src') || '', L = (typeof booksData !== 'undefined' ? booksData : []);
         let b = L.find(x => x && x.cover === s);
@@ -20823,27 +20802,18 @@ ${sub ? `<text x="150" y="${(y0 + L.length * lh + 6).toFixed(1)}" text-anchor="m
         if (!b) { const a = (im.getAttribute('alt') || '').replace(/^Cover of\s*/i, '').trim(); if (a) b = L.find(x => x && x.title === a); }
         return b;
     };
-    const fixing = new WeakSet();
     async function heal(im) {
-        if (fixing.has(im) || im.dataset.bnxDone) return; fixing.add(im);
-        const b = bookOf(im); if (!b || !window.bnxCover) return;
-        im.style.opacity = ''; 
-        let u = null; try { u = await window.bnxCover(b, true); } catch (e) { }
+        if (im.dataset.bnxDone) return;
+        im.dataset.bnxDone = '1';
+        const b = bookOf(im);
+        if (!b) return;
+        let u = null;
+        try { if (window.bnxCover) u = await window.bnxCover(b, true); } catch (e) {}
         if (u && u !== im.getAttribute('src')) { im.src = u; im.classList.add('ld'); }
-        else if (!u && window.bnxCoverArt) { im.src = window.bnxCoverArt(b); im.classList.add('ld'); }
-        im.dataset.bnxDone = '1'; im.style.display = '';
+        else if (window.bnxCoverArt) { im.src = window.bnxCoverArt(b); im.classList.add('ld'); }
+        im.style.display = '';
     }
-    document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && !(t.src || '').startsWith('data:')) { t.removeAttribute('loading'); heal(t); } }, true);
-    /* sweep: eager-load every book image and heal any that finished loading with nothing in it */
-    function sweep() {
-        document.querySelectorAll('img').forEach(im => {
-            if (im.loading === 'lazy' && /openlibrary|books\.google|media-amazon/.test(im.src)) im.loading = 'eager';
-            if (im.complete && im.getAttribute('src') && im.naturalWidth < 2 && !im.dataset.bnxDone) heal(im);
-        });
-    }
-    setInterval(sweep, 500); document.addEventListener('DOMContentLoaded', sweep);
-    const eager = im => { if (im.loading === 'lazy') im.loading = 'eager'; im.decoding = 'async'; };
-    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG') eager(n); else if (n.querySelectorAll) n.querySelectorAll('img').forEach(eager); }))).observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && !(t.src || '').startsWith('data:')) { heal(t); } }, true);
 })();
 </script>
 
@@ -21182,7 +21152,7 @@ html:not(.dark) #viewHome .gx-nav { background: rgba(70,40,42,.04); }
         const list = items.map(x => x.b), sig = list.map(b => [b.id, b.availableCopies, b.type, offerLabel(b), offerLines(b).join('~')].join(':')).join('|');
         if (sig === gx.sig && st.firstElementChild) { gx.c.layout(); return; }
         gx.sig = sig; gx.list = list; gx.ready = false;
-        st.innerHTML = list.map(b => `<article class="gx-c" role="button" aria-label="${esc(b.title)} by ${esc(b.author)}" ${fire(b)}>${gxTc(b)}<img data-cid="${b.id}" alt="Cover of ${esc(b.title)} by ${esc(b.author)}">${offerSb(b)}</article>`).join('');
+        st.innerHTML = list.map(b => `<article class="gx-c" role="button" aria-label="${esc(b.title)} by ${esc(b.author)}" ${fire(b)}>${gxTc(b)}<img data-cid="${b.id}" loading="lazy" decoding="async" alt="Cover of ${esc(b.title)} by ${esc(b.author)}">${offerSb(b)}</article>`).join('');
         gx.c.pos = Math.min(Math.round(gx.c.pos), list.length - 1); gx.c.idx = -1;
         buildDots($('gxDots'), list.length, 'gx-dot', list.map(b => b.title), i => gx.c.goIdx(i));
         gx.c.layout(); gxCaption(false); gx.ready = true;
@@ -21245,7 +21215,7 @@ html:not(.dark) #viewHome .gx-nav { background: rgba(70,40,42,.04); }
         if (!force && s === sig && !sec.hidden) { fy.c.layout(); return; } sig = s;
         sec.hidden = false; fyEnsure(wrap);
         const personal = items.some(x => x.personal); fy.list = items.map(x => x.b); fy.ready = false;
-        $('fycStage').innerHTML = fy.list.map((b, k) => { const lib = b.type === 'library'; return `<article class="fyc-c" data-k="${k}" role="button" aria-label="${esc(b.title)} by ${esc(b.author)}" ${fire(b)}><img src="${esc(b.cover)}" alt="Cover of ${esc(b.title)}" loading="lazy" draggable="false">${spineOf(b)}${offerSb(b)}<span class="fyb-ty ${lib ? '' : 'is-rent'}">${lib ? 'Library' : 'Student rental'}</span></article>`; }).join('');
+        $('fycStage').innerHTML = fy.list.map((b, k) => { const lib = b.type === 'library'; return `<article class="fyc-c" data-k="${k}" role="button" aria-label="${esc(b.title)} by ${esc(b.author)}" ${fire(b)}><img src="${esc(b.cover || (window.bnxCoverArt ? window.bnxCoverArt(b) : ''))}" alt="Cover of ${esc(b.title)}" loading="lazy" decoding="async" draggable="false">${spineOf(b)}${offerSb(b)}<span class="fyb-ty ${lib ? '' : 'is-rent'}">${lib ? 'Library' : 'Student rental'}</span></article>`; }).join('');
         fy.c.pos = Math.min(Math.round(fy.c.pos), fy.list.length - 1); fy.c.idx = -1;
         buildDots($('fycDots'), fy.list.length, 'fyc-dot', fy.list.map(b => b.title), i => fy.c.goIdx(i));
         fy.c.layout(); fyCaption(false); fy.ready = true; fy.c.restart();
@@ -23550,9 +23520,8 @@ window.nvSave = gate(() => {
 (function () {
   'use strict';
   const KEY = 'bnx_auth_v1', ITER = 150000, MAX_FAILS = 5, LOCK_MS = 60000;
-  const NX_STAFF = {"ADMIN-001":{"role":"admin","name":"Library Administrator","email":"booknexus.admin@gmail.com","salt":"pxFNEOQw3j2rlz6Ovkh+yg==","hash":"q/64yWDpBjYzc9VNbPYlwPnmdVof1C094M6gm5TWxws=","iter":150000},"LIB-001":{"role":"librarian","name":"Librarian","email":"booknexus.librarian@gmail.com","salt":"1zCWESsxkqZipnSgKvg9SQ==","hash":"cBvAGk0J6/9gByOeK1ayz1u8v7JQ3+b7l+S8sF0hdSA=","iter":150000}};
-  /* DEMO LOGINS: pre-seeded so no first-login password change or sign-up is needed. Remove this block for real use. */
-  const DEMO_SEED = { staff: { "ADMIN-001": { changedAt: 1, salt: "pxFNEOQw3j2rlz6Ovkh+yg==", hash: "q/64yWDpBjYzc9VNbPYlwPnmdVof1C094M6gm5TWxws=", iter: 150000 }, "LIB-001": { changedAt: 1, salt: "1zCWESsxkqZipnSgKvg9SQ==", hash: "cBvAGk0J6/9gByOeK1ayz1u8v7JQ3+b7l+S8sF0hdSA=", iter: 150000 } }, students: { "CS2026-042": { name: "H M Nanditha", email: "booknexus.student@gmail.com", createdAt: 1, salt: "IBcwve2C2rZFn+PSjVuM6Q==", hash: "CF2cACDrku66lyni7X1Zaab1TM5Or5IiSktgDS+dWlE=", iter: 150000 } } };
+  const NX_STAFF = {};
+  const DEMO_SEED = { staff: {}, students: {} };
   const $ = id => document.getElementById(id);
   let view = 'in', staffPending = null, busy = false;
 
@@ -24473,13 +24442,13 @@ window.nxaView('ch');
 (function () {
 'use strict';
 const SKEY = 'bnx_session_v1', $ = id => document.getElementById(id);
-const PUBLIC_VIEWS = ['home'];
+const PUBLIC_VIEWS = ['home', 'browse'];
 let S = null, pending = null, viaPrompt = false;
 window.nxSession = () => S ? { role: S.role, id: S.id, name: S.name, email: S.email } : null;
 
 const st = document.createElement('style');
 st.textContent = '#authModal{z-index:70}#nxGateNote{display:none}#nxGateNote.on{display:block}body.nx-guest #notifBadge{display:none!important}'
-  + 'body.nx-guest #desktopNavLinks .nav-btn:not(#navHome){display:none!important}body.nx-guest #mobileNavLinks>:not(:first-child){display:none!important}';   /* signed out: only Home is shown in the menu */
+  + 'body.nx-guest #desktopNavLinks .nav-btn:not(#navHome):not(#navBrowse){display:none!important}body.nx-guest #mobileNavLinks>:nth-child(n+3){display:none!important}';   /* signed out: Home + Catalog browse stay public */
 document.head.appendChild(st);
 document.body.classList.add('nx-guest');
 
@@ -24559,11 +24528,12 @@ guard('handleListRentalSubmit', 'Sign in to list a book for rent.');
 guard('nxToggleOfferAlerts', 'Sign in to manage your offer alerts.');
 guard('toggleNotificationDrawer', 'Sign in to see your notifications.', () => window.toggleNotificationDrawer());
 guard('clearAllNotifications', 'Sign in to manage your notifications.');
-['openBookDetail', 'cpDeptGo', 'nxExploreRentals', 'nxExploreMore', 'filterByGenreDirect', 'selectGenreFilter'].forEach(n => guard(n, 'Sign in or create an account to explore Book NEXUS.'));
+['nxExploreRentals', 'nxExploreMore', 'filterByGenreDirect', 'selectGenreFilter'].forEach(n => {}); /* browse filters stay usable for guests */
+guard('cpDeptGo', 'Sign in or create an account to explore Book NEXUS.');
 
 /* Home: before sign-in, anything on the page that leads into the site (Browse, Explore, department tiles, book cards, offers...)
    asks the visitor to sign in or create an account. Only the hero carousel controls stay free. After signing in, the click is replayed. */
-const FREE_ON_HOME = '.nx-hnav,[onclick*="nxHeroGo"],#nxHeroStage,#gxPrev,#gxNext,.gx-dot,.gxPrev,.gxNext';
+const FREE_ON_HOME = '.nx-hnav,[onclick*="nxHeroGo"],[onclick*="switchNav(\'browse\')"],[onclick*="nxExploreMore"],[onclick*="nxExploreRentals"],#nxHeroStage,#gxPrev,#gxNext,.gx-dot,.gxPrev,.gxNext';
 document.addEventListener('click', function (e) {
   if (S) return;
   const home = $('viewHome'); if (!home || !home.contains(e.target)) return;
@@ -26450,10 +26420,16 @@ function watch() { const p = document.getElementById('adminPanelAuth'); if (!p |
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
   (function() {
+    var p = (window.location.protocol === 'file:' ? 'js/' : '/js/');
+    var s1 = document.createElement('script');
+    s1.async = false;
+    s1.src = p + 'authRequests.js';
+    document.head.appendChild(s1);
     if (!window.__bridgeLoaded) {
-      var s = document.createElement('script');
-      s.src = (window.location.protocol === 'file:' ? 'js/bridge.js' : '/js/bridge.js');
-      document.head.appendChild(s);
+      var s2 = document.createElement('script');
+      s2.async = false;
+      s2.src = p + 'bridge.js';
+      document.head.appendChild(s2);
     }
   })();
 </script>

@@ -38,7 +38,7 @@ const getOverview = asyncHandler(async (req, res) => {
     Rental.find({
       $or: [
         { status: "overdue" },
-        { status: { $in: ["active", "approved"] }, dueDate: { $lt: new Date() } }
+        { status: { $in: ["active", "approved", "received"] }, dueDate: { $lt: new Date() } }
       ]
     })
       .populate("book", "title author")
@@ -132,6 +132,7 @@ const getUserDashboard = asyncHandler(async (req, res) => {
       .reduce((total, tx) => total + (tx.amount || 0), 0);
 
   const SETTLED = ["successful"];
+  const REFUND_SETTLED = ["successful", "refunded"];
   const SETTLED_OR_PENDING = ["successful", "pending", "initiated"];
 
   const moneyFor = (rental) => {
@@ -140,7 +141,7 @@ const getUserDashboard = asyncHandler(async (req, res) => {
     const feePaid = sumTx(id, "rental_fee", SETTLED);
     const feeQuoted = sumTx(id, "rental_fee", SETTLED_OR_PENDING);
     const depositAmount = sumTx(id, "deposit_held", SETTLED);
-    const depositReturned = sumTx(id, "deposit_refund", SETTLED);
+    const depositReturned = sumTx(id, "deposit_refund", REFUND_SETTLED);
     const finePaid = sumTx(id, "fine_payment", SETTLED);
     const penalty = rental.penaltyAmount || 0;
     const fineOutstanding = Math.max(0, penalty - finePaid);
@@ -219,6 +220,10 @@ const getUserDashboard = asyncHandler(async (req, res) => {
   let rentalEarnings = 0;
 
   userTransactions.forEach((tx) => {
+    if (tx.status === "refunded" && tx.type === "deposit_refund") {
+      depositsReturned += tx.amount || 0;
+      return;
+    }
     if (tx.status === "successful") {
       if (tx.type === "fine_payment") {
         finesPaid += tx.amount || 0;

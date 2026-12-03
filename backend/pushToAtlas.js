@@ -31,7 +31,7 @@ const userSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 async function push() {
-  const uri = process.env.ATLAS_MONGO_URI || process.env.MONGO_URI;
+  const uri = process.env.MONGO_URI;
   if (!uri) {
     console.error('❌ MONGO_URI not set in .env');
     process.exit(1);

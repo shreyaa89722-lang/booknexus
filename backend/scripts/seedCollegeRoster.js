@@ -164,9 +164,9 @@ async function seedCollegeRoster({ file, verbose = true } = {}) {
 }
 
 async function main() {
-    const uri = process.env.ATLAS_MONGO_URI || process.env.MONGO_URI;
+    const uri = process.env.MONGO_URI;
     if (!uri) {
-        console.error("No ATLAS_MONGO_URI / MONGO_URI configured in backend/.env");
+        console.error("No MONGO_URI configured in backend/.env");
         process.exit(1);
     }
     await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });

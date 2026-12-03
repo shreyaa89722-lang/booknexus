@@ -23,6 +23,23 @@ function sanitizeDisplayName(name) {
     return String(name).trim().replace(/\s+/g, " ");
 }
 
+function validateSafeProfileField(value, fieldLabel, { min = 0, max = 300, required = false } = {}) {
+    const str = value === undefined || value === null ? "" : String(value).trim().replace(/\s+/g, " ");
+    if (!str) {
+        if (required) {
+            return { valid: false, message: `${fieldLabel} is required.` };
+        }
+        return { valid: true, value: "" };
+    }
+    if (/[<>]/.test(str)) {
+        return { valid: false, message: `${fieldLabel} cannot contain '<' or '>' characters.` };
+    }
+    if (str.length < min || str.length > max) {
+        return { valid: false, message: `${fieldLabel} must be between ${min} and ${max} characters.` };
+    }
+    return { valid: true, value: str };
+}
+
 // 2. USN Normalization
 function normalizeUsn(usn) {
     if (!usn) return undefined;
@@ -108,6 +125,7 @@ module.exports = {
     normalizeNameForComparison,
     compareNames,
     sanitizeDisplayName,
+    validateSafeProfileField,
     normalizeUsn,
     validateAndFormatDate,
     normalizeDob,

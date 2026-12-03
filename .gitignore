@@ -37,3 +37,6 @@ blockchain/cache/
 *.png
 scratch/
 frontend/*2026*.html
+test-results/
+e2e/artifacts/
+e2e/node_modules/

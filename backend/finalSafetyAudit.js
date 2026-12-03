@@ -243,7 +243,7 @@ async function runAudit() {
 
     const tempToken = jwt.sign(
       { id: tempIncompleteGoogleUser._id, role: "student", registrationCompleted: false },
-      process.env.JWT_SECRET || "your-default-secret-key-change-it"
+      process.env.JWT_SECRET
     );
 
     const req7 = { headers: { authorization: `Bearer ${tempToken}` }, originalUrl: "/api/rentals" };
@@ -353,7 +353,7 @@ async function runAudit() {
     // -------------------------------------------------------------------------
     // 11a: Admin Login
     const req11a = {
-      body: { email: "admin@booknexus.com", password: process.env.ADMIN_PASSWORD || "Admin@123" },
+      body: { email: "admin@booknexus.com", password: process.env.ADMIN_PASSWORD || crypto.randomBytes(16).toString("hex") },
       headers: { "user-agent": "Audit" }, ip: "127.0.0.1"
     };
     const res11a = createMockRes();

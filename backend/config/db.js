@@ -6,8 +6,13 @@ let mongodInstance = null;
 
 const connectDB = async () => {
   const isProduction = process.env.NODE_ENV === "production";
-  const uri = process.env.ATLAS_MONGO_URI || process.env.MONGO_URI;
+  const uri = process.env.MONGO_URI;
   const isAtlas = uri && uri.startsWith("mongodb") && !uri.includes("127.0.0.1") && !uri.includes("localhost");
+
+  if (!uri) {
+    console.error("FATAL: MONGO_URI environment variable is not set. Cannot start without a database URI.");
+    process.exit(1);
+  }
 
   if (isAtlas) {
     try {
@@ -15,19 +20,30 @@ const connectDB = async () => {
       const conn = await mongoose.connect(uri, {
         serverSelectionTimeoutMS: 8000,
       });
-      console.log(`✅ MongoDB connected to Atlas: ${conn.connection.host}`);
+      console.log(`✅ MongoDB connected: host=${conn.connection.host}, db=${conn.connection.name}`);
       return;
     } catch (err) {
       if (isProduction) {
-        console.error(`🚨 Production MongoDB Atlas connection note: ${err.message}`);
-        console.error("Please verify that your MongoDB Atlas cluster network access allows 0.0.0.0/0 (Render IP access) and ATLAS_MONGO_URI is set.");
-        return;
+        console.error(`FATAL: Production MongoDB Atlas connection failed: ${err.message}`);
+        process.exit(1);
       }
-      console.warn(`⚠️ Atlas connection failed (${err.message}). Falling back to local persistent MongoDB...`);
+      if (process.env.ALLOW_LOCAL_DB !== "true") {
+        console.error(`FATAL: Atlas connection failed (${err.message}) and ALLOW_LOCAL_DB is not true.`);
+        console.error("Refusing silent fallback to local database. Fix MONGO_URI or set ALLOW_LOCAL_DB=true to develop offline.");
+        process.exit(1);
+      }
+      console.warn(`⚠️ Atlas connection failed (${err.message}). Falling back to local MongoDB (ALLOW_LOCAL_DB=true)...`);
     }
-  } else if (isProduction) {
-    console.error("🚨 Notice: No valid ATLAS_MONGO_URI configured in production environment.");
-    return;
+  } else {
+    if (isProduction) {
+      console.error("FATAL: MONGO_URI must point to MongoDB Atlas in production environment.");
+      process.exit(1);
+    }
+    if (process.env.ALLOW_LOCAL_DB !== "true") {
+      console.error("FATAL: MONGO_URI does not point to Atlas and ALLOW_LOCAL_DB is not true.");
+      console.error("Refusing local database. Point MONGO_URI to Atlas or set ALLOW_LOCAL_DB=true to develop offline.");
+      process.exit(1);
+    }
   }
 
   // Connect to local MongoDB
@@ -43,8 +59,8 @@ const connectDB = async () => {
       try {
         const savedUri = fs.readFileSync(uriFile, "utf8").trim();
         if (savedUri) {
-          await mongoose.connect(savedUri, { serverSelectionTimeoutMS: 5000 });
-          console.log(`✅ MongoDB connected to existing local instance at ${savedUri}`);
+          const conn = await mongoose.connect(savedUri, { serverSelectionTimeoutMS: 5000 });
+          console.log(`✅ MongoDB connected: host=${conn.connection.host}, db=${conn.connection.name}`);
           return;
         }
       } catch (err) {
@@ -55,10 +71,10 @@ const connectDB = async () => {
 
     // Try connecting to standard 27017 local mongo instance first
     try {
-      await mongoose.connect("mongodb://127.0.0.1:27017/bookhive", {
+      const conn = await mongoose.connect("mongodb://127.0.0.1:27017/bookhive", {
         serverSelectionTimeoutMS: 5000,
       });
-      console.log(`✅ MongoDB connected to existing local instance at 127.0.0.1:27017/bookhive`);
+      console.log(`✅ MongoDB connected: host=${conn.connection.host}, db=${conn.connection.name}`);
       fs.writeFileSync(uriFile, "mongodb://127.0.0.1:27017/bookhive", "utf8");
       return;
     } catch (e) {
@@ -87,10 +103,10 @@ const connectDB = async () => {
     let localUri = mongodInstance.getUri();
     if (!localUri.endsWith("/")) localUri += "/";
     localUri += "bookhive";
-    await mongoose.connect(localUri, {
+    const conn = await mongoose.connect(localUri, {
       serverSelectionTimeoutMS: 5000,
     });
-    console.log(`✅ MongoDB connected to local persistent database: ${localUri}`);
+    console.log(`✅ MongoDB connected: host=${conn.connection.host}, db=${conn.connection.name}`);
     fs.writeFileSync(uriFile, localUri, "utf8");
 
   } catch (error) {

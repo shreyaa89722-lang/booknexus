@@ -7,6 +7,15 @@ const templates = require("./emailTemplates");
 // In-memory fallback buffer of recent notifications (keeps up to 100 recent)
 const recentNotifications = [];
 
+// Log startup dev reroute status if active
+if (
+  process.env.NODE_ENV !== "production" &&
+  process.env.RESEND_TEST_RECIPIENT &&
+  process.env.RESEND_TEST_RECIPIENT.trim()
+) {
+  console.log("[EmailService] email reroute active (dev)");
+}
+
 /**
  * Resolves configured Resend client instance
  */
@@ -140,22 +149,28 @@ async function sendRawEmail({
 
       if (response && response.error) {
         const errorMsg = response.error.message || "";
-        console.warn(`[EmailService] ⚠️ Resend API returned error for <${cleanTo}>:`, errorMsg);
+        console.warn(`[EmailService] ⚠️ Resend API returned error for recipient:`, errorMsg);
 
-        // FREE-TIER DEMO ROUTING:
-        // When using Resend's free sandbox domain (onboarding@resend.dev), Resend strictly restricts delivery
-        // to the account owner's email address. We safely forward the notification to your verified test recipient
-        // so all 23+ email events can be demonstrated live without purchasing a custom domain!
-        const testRecipient = (process.env.RESEND_TEST_RECIPIENT || "solowinterr@gmail.com").toLowerCase().trim();
+        // DEV-ONLY DEMO ROUTING:
+        // When running in development with a Resend sandbox domain, Resend restricts delivery
+        // to the account owner's verified address. If RESEND_TEST_RECIPIENT is set and we are
+        // NOT in production, reroute so email events can be verified locally.
+        // In production this block is skipped entirely; a real send failure is returned as-is.
+        const testRecipient = (process.env.RESEND_TEST_RECIPIENT || "").toLowerCase().trim();
         const isSandboxRestricted =
           errorMsg.includes("testing emails to your own email address") ||
           errorMsg.includes("verify a domain");
 
-        if (isSandboxRestricted && testRecipient && cleanTo !== testRecipient) {
-          console.log(`[EmailService] 🔄 Free-Tier Demo Route: Rerouting notification for <${cleanTo}> to verified inbox <${testRecipient}>`);
+        if (
+          process.env.NODE_ENV !== "production" &&
+          isSandboxRestricted &&
+          testRecipient &&
+          cleanTo !== testRecipient
+        ) {
+          console.log(`[EmailService] Dev reroute: forwarding to test recipient (original address redacted)`);
           try {
-            const demoSubject = `[Demo: ${cleanTo}] ${subject}`;
-            const demoBanner = `<div style="background:#FAF7F2;border-left:4px solid #D97706;padding:12px;margin-bottom:16px;font-family:sans-serif;font-size:13px;color:#78350F;"><strong>ℹ️ Resend Free Tier Demo Mode:</strong> This notification was generated for student <code>${cleanTo}</code> and delivered to your verified test address for demonstration.</div>`;
+            const demoSubject = `[Dev reroute] ${subject}`;
+            const demoBanner = `<div style="background:#FAF7F2;border-left:4px solid #D97706;padding:12px;margin-bottom:16px;font-family:sans-serif;font-size:13px;color:#78350F;"><strong>ℹ️ Dev reroute:</strong> This notification was rerouted to your test address. It was NOT delivered to the original recipient.</div>`;
             const demoHtml = demoBanner + html;
 
             const demoResponse = await resend.emails.send({
@@ -163,26 +178,26 @@ async function sendRawEmail({
               to: [testRecipient],
               subject: demoSubject,
               html: demoHtml,
-              text: `[Demo for: ${cleanTo}]\n\n` + (text || templates.stripHtmlToText(html)),
+              text: `[Dev reroute]\n\n` + (text || templates.stripHtmlToText(html)),
               reply_to: cleanReplyTo,
               headers: headers,
-              tags: [...tags, { name: "demo_original_recipient", value: cleanTo.replace(/[^a-zA-Z0-9_-]/g, "_") }],
+              tags: tags,
             });
 
             if (demoResponse && demoResponse.data) {
               const demoMsgId = demoResponse.data.id;
-              console.log(`[EmailService] ✅ Demo email delivered via Resend to <${testRecipient}> (MsgID: ${demoMsgId})`);
+              console.log(`[EmailService] ✅ Dev reroute delivered via Resend (MsgID: ${demoMsgId})`);
               return {
                 success: true,
                 messageId: demoMsgId,
                 provider: "resend",
                 simulated: false,
                 demoRerouted: true,
-                originalRecipient: cleanTo,
+                originalRecipient: "redacted",
               };
             }
           } catch (demoErr) {
-            console.warn(`[EmailService] Demo reroute exception:`, demoErr.message);
+            console.warn(`[EmailService] Dev reroute exception:`, demoErr.message);
           }
         }
 
@@ -195,7 +210,7 @@ async function sendRawEmail({
       }
 
       const messageId = response && response.data ? response.data.id : ("resend-" + Date.now());
-      console.log(`[EmailService] ✅ Email dispatched via Resend to <${cleanTo}> (MsgID: ${messageId})`);
+      console.log(`[EmailService] ✅ Email dispatched via Resend (MsgID: ${messageId})`);
       return {
         success: true,
         messageId: messageId,
@@ -227,7 +242,7 @@ async function sendRawEmail({
         headers: headers,
       };
       const info = await smtp.sendMail(mailOptions);
-      console.log(`[EmailService] ✅ Email delivered via SMTP to <${cleanTo}> (MsgID: ${info.messageId})`);
+      console.log(`[EmailService] ✅ Email delivered via SMTP (MsgID: ${info.messageId})`);
       return {
         success: true,
         messageId: info.messageId,
@@ -242,7 +257,7 @@ async function sendRawEmail({
 
   // 3. Fallback Simulated Mode (for local dev & testing without active Resend API key)
   const simulatedId = "sim-" + Date.now() + "-" + Math.random().toString(36).substring(2, 8);
-  console.log(`[EmailService] 📧 Simulated Email to <${cleanTo}>: "${subject}" (Simulated ID: ${simulatedId})`);
+  console.log(`[EmailService] 📧 Simulated Email: "${subject}" (Simulated ID: ${simulatedId})`);
   return {
     success: true,
     messageId: simulatedId,
@@ -254,15 +269,41 @@ async function sendRawEmail({
 /**
  * Dispatches an email notification and mirrors to in-app Notification DB & memory buffer
  */
+const categoryMap = {
+  sign_in: "account",
+  sign_out: "account",
+  welcome: "account",
+  rental_request: "rental_requests",
+  rental_rejected: "rental_requests",
+  book_buying: "rental_requests",
+  pending: "rental_requests",
+  accepted: "borrowing_returns",
+  otp: "borrowing_returns",
+  successfully_received: "borrowing_returns",
+  return_requested: "borrowing_returns",
+  return_confirmed: "borrowing_returns",
+  completed: "borrowing_returns",
+  due_date_reminder: "due_dates",
+  penalty: "overdue_penalties",
+  overdue_notice: "overdue_penalties",
+  new_book: "new_books",
+  general: "general"
+};
+
 const dispatchNotification = async ({
   user,
   userEmail,
   type,
+  category,
   title,
   subject,
   html,
   preview,
   meta = {},
+  actionUrl = "",
+  relatedRental = null,
+  relatedBook = null,
+  idempotencyKey = null,
 }) => {
   const targetEmail = (userEmail || (user && user.email) || "").toLowerCase().trim();
   if (!targetEmail) {
@@ -270,25 +311,42 @@ const dispatchNotification = async ({
     return null;
   }
 
+  // Idempotency check before sending email or saving notification
+  if (idempotencyKey) {
+    try {
+      const existing = await Notification.findOne({ idempotencyKey });
+      if (existing) {
+        return { duplicate: true, notification: existing };
+      }
+    } catch (e) { }
+  }
+
   // 1. Send via email transport
   const sendResult = await sendRawEmail({
     to: targetEmail,
     subject: subject,
-    html: html,
+    html: html || `<p>${preview || title}</p>`,
   });
+
+  const assignedCategory = category || categoryMap[type] || "general";
 
   const notificationRecord = {
     user: user && user._id ? user._id : null,
     userEmail: targetEmail,
     type,
+    category: assignedCategory,
     title,
     subject,
     preview: preview || title,
-    html,
+    html: html || `<p>${preview || title}</p>`,
     meta,
+    actionUrl,
+    relatedRental: relatedRental || (meta && meta.rentalId) || null,
+    relatedBook: relatedBook || (meta && meta.bookId) || null,
     isRead: false,
     deliveryStatus: sendResult.simulated ? "simulated" : sendResult.success ? "sent" : "failed",
     messageId: sendResult.messageId || null,
+    idempotencyKey: idempotencyKey || null,
     createdAt: new Date(),
   };
 
@@ -296,10 +354,10 @@ const dispatchNotification = async ({
   recentNotifications.unshift(notificationRecord);
   if (recentNotifications.length > 100) recentNotifications.pop();
 
-  // 3. Persist to MongoDB
+  // 3. Persist to MongoDB with idempotency protection
   try {
-    const savedDoc = await Notification.create(notificationRecord);
-    return savedDoc;
+    const res = await Notification.createIfNotExists(notificationRecord);
+    return res.notification || notificationRecord;
   } catch (dbErr) {
     console.warn("[EmailService] Notification DB save notice:", dbErr.message);
     return notificationRecord;
@@ -422,11 +480,11 @@ const sendOtpNotification = async (user, otp, purpose = "Verification", meta = {
     user,
     userEmail: email,
     type: "otp",
-    title: `Your OTP Code: ${otp}`,
-    subject: `Book Nexus Verification Code: ${otp}`,
-    preview: `Your one-time password (OTP) code is ${otp}. Valid for 10 minutes.`,
+    title: "BookNexus Verification Code",
+    subject: "Your BookNexus Pickup Verification Code",
+    preview: "Use the 6-digit verification code inside to confirm pickup.",
     html,
-    meta: { otp, purpose, ...meta },
+    meta: { purpose, ...meta },
   });
 };
 
@@ -504,6 +562,93 @@ const sendOverallCompletedNotification = async (user, book = {}, rental = {}) =>
   });
 };
 
+const sendWelcomeNotification = async (user) => {
+  const email = user.email;
+  const name = user.name || email.split("@")[0];
+  const title = "Welcome to BookNexus";
+  const subject = `Welcome to BookNexus, ${name}!`;
+  const preview = `Your BookNexus account is active. Explore college textbooks, peer rentals, and library collections.`;
+  const html = `<div style="font-family:sans-serif;padding:20px;color:#333;"><h2>Welcome to BookNexus, ${name}!</h2><p>${preview}</p></div>`;
+
+  return dispatchNotification({
+    user,
+    userEmail: email,
+    type: "welcome",
+    category: "account",
+    title,
+    subject,
+    preview,
+    html,
+    actionUrl: "#home",
+    idempotencyKey: `welcome:${email.toLowerCase().trim()}`,
+  });
+};
+
+const sendDueDateNotification = async (user, book = {}, rental = {}, daysLeft = 2) => {
+  const email = user.email;
+  const bookTitle = book.title || "Academic Book";
+  let title = `Due in 2 days: ${bookTitle}`;
+  let subject = `Your book '${bookTitle}' is due in 2 days.`;
+  let preview = `Your book '${bookTitle}' is due in 2 days. Return on time to avoid penalties.`;
+
+  let stage = "48h";
+  if (daysLeft === 1) {
+    stage = "24h";
+    title = `Due tomorrow: ${bookTitle}`;
+    subject = `Reminder: Please return '${bookTitle}' tomorrow.`;
+    preview = `Reminder: Please return '${bookTitle}' tomorrow.`;
+  } else if (daysLeft === 0) {
+    stage = "today";
+    title = `Due today: ${bookTitle}`;
+    subject = `'${bookTitle}' is due today. Please return it on time.`;
+    preview = `'${bookTitle}' is due today. Please return it on time.`;
+  }
+
+  const html = `<div style="font-family:sans-serif;padding:20px;color:#333;"><h3>${title}</h3><p>${subject}</p><p>${preview}</p></div>`;
+  const rentalId = rental._id || rental.id || "";
+  const idempotencyKey = `due_reminder:${email.toLowerCase().trim()}:${rentalId}:${stage}`;
+
+  return dispatchNotification({
+    user,
+    userEmail: email,
+    type: "due_date_reminder",
+    category: "due_dates",
+    title,
+    subject,
+    preview,
+    html,
+    meta: { bookId: book._id, rentalId, daysLeft, stage },
+    actionUrl: "#rentals",
+    idempotencyKey,
+  });
+};
+
+const sendNewBookNotification = async (user, book = {}) => {
+  const email = user.email;
+  const bookTitle = book.title || "New Textbook";
+  const author = book.author || "Department Author";
+  const title = `New book added: ${bookTitle}`;
+  const subject = `New book added! '${bookTitle}' by ${author} is now available in BookNexus.`;
+  const preview = `A new title '${bookTitle}' by ${author} was added to the library collection.`;
+  const html = `<div style="font-family:sans-serif;padding:20px;color:#333;"><h3>${title}</h3><p>${subject}</p></div>`;
+  const bookId = book._id || book.id || "";
+  const idempotencyKey = `new_book:${email.toLowerCase().trim()}:${bookId}`;
+
+  return dispatchNotification({
+    user,
+    userEmail: email,
+    type: "new_book",
+    category: "new_books",
+    title,
+    subject,
+    preview,
+    html,
+    meta: { bookId, title: bookTitle, author },
+    actionUrl: `#books`,
+    idempotencyKey,
+  });
+};
+
 const sendEmail = async (to, subject, html) => {
   return sendRawEmail({ to, subject, html });
 };
@@ -517,11 +662,14 @@ module.exports = {
   dispatchNotification,
   recentNotifications,
   sendSignInNotification,
+  sendWelcomeNotification,
   sendBookBuyingNotification,
   sendPendingNotification,
   sendBookAcceptedNotification,
   sendOtpNotification,
   sendSuccessfullyReceivedNotification,
+  sendDueDateNotification,
   sendPenaltyNotification,
   sendOverallCompletedNotification,
+  sendNewBookNotification,
 };

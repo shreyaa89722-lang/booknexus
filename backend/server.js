@@ -3,6 +3,16 @@ const path = require("path");
 const fs = require("fs");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 require("dotenv").config();
+
+// Critical startup checks: must refuse to start without JWT_SECRET or when NODE_ENV is 'test'
+if (!process.env.JWT_SECRET) {
+  console.error("FATAL: JWT_SECRET environment variable is missing. Server refusing to start.");
+  process.exit(1);
+}
+if (process.env.NODE_ENV === "test") {
+  console.error("FATAL: server.js refuses to start when NODE_ENV is 'test'. Test suites must import routes directly in-memory.");
+  process.exit(1);
+}
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
@@ -12,6 +22,8 @@ const rateLimit = require("express-rate-limit");
 const mongoSanitize = require("express-mongo-sanitize");
 
 const connectDB = require("./config/db");
+const { createCorsOptions, warnIfMissingClientUrlInProd } = require("./config/corsOptions");
+const { createStaticOptions } = require("./config/staticOptions");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
 
 const authRoutes = require("./routes/authroutes");
@@ -21,18 +33,49 @@ const recommendationRoutes = require("./routes/recommendationRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 const adminEmailRoutes = require("./routes/adminEmailRoutes");
 const { handleResendWebhook } = require("./controllers/emailWebhookController");
 const emailWorker = require("./services/emailWorker");
 const emailScheduler = require("./services/emailScheduler");
 
 const app = express();
-app.set("trust proxy", 1);
+if (process.env.TRUST_PROXY === "true" || process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
 
 // --- Security middleware (order matters: these go early, before routes) ---
+// NOTE: 'unsafe-inline' in scriptSrc and scriptSrcAttr weakens XSS protection.
+// It is required here because frontend/index.html uses inline <script> blocks and
+// inline onclick/event attributes. The correct long-term fix is to move all inline
+// JS into external files and use a nonce-based CSP instead.
 app.use(helmet({
   crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
-  crossOriginResourcePolicy: { policy: "cross-origin" }
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: [
+        "'self'",
+        "'unsafe-inline'",
+        "https://accounts.google.com",
+        "https://apis.google.com",
+        "https://www.gstatic.com",
+        "https://cdn.tailwindcss.com",
+        "https://cdnjs.cloudflare.com",
+      ],
+      scriptSrcAttr: ["'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
+      frameSrc: ["'self'", "https://accounts.google.com"],
+      connectSrc: ["'self'", "https://accounts.google.com", "https://www.googleapis.com", "https://openlibrary.org"],
+      imgSrc: ["'self'", "data:", "blob:", "https:"],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
+      upgradeInsecureRequests: null,
+    },
+  },
 }));
 
 app.use(express.json({
@@ -45,33 +88,9 @@ app.use(express.urlencoded({ extended: true }));
 // Strips out any $ or . operators from request data to block NoSQL injection
 app.use(mongoSanitize());
 
-// Production CORS Configuration
-const allowedOrigins = [
-  "http://localhost:3000",
-  "http://localhost:5000",
-  "http://127.0.0.1:3000",
-  "http://127.0.0.1:5000",
-  "https://booknexus-lemon.vercel.app",
-  "https://booknexus-winterwinty.vercel.app",
-  ...(process.env.CLIENT_URL ? process.env.CLIENT_URL.split(",").map(o => o.trim()) : [])
-];
-
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin) return callback(null, true);
-    if (
-      allowedOrigins.includes(origin) ||
-      origin.endsWith(".vercel.app") ||
-      (process.env.CLIENT_URL && process.env.CLIENT_URL.includes(origin))
-    ) {
-      return callback(null, true);
-    }
-    return callback(null, true);
-  },
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"]
-}));
+// Strict Exact-Match CORS Configuration (no allow-all fallback, no substring match)
+warnIfMissingClientUrlInProd(process.env, console);
+app.use(cors(createCorsOptions()));
 
 if (process.env.NODE_ENV !== "test") app.use(morgan("dev"));
 
@@ -95,16 +114,7 @@ app.get("/health", healthHandler);
 // Serve static frontend assets from frontend/dist or frontend
 const frontendDist = path.join(__dirname, "../frontend/dist");
 const frontendRoot = path.join(__dirname, "../frontend");
-const staticOptions = {
-  maxAge: '1d',
-  setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.html')) {
-      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-    } else if (filePath.match(/\.(js|css|png|jpg|jpeg|gif|ico|svg|woff2?)$/)) {
-      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    }
-  }
-};
+const staticOptions = createStaticOptions();
 if (fs.existsSync(frontendDist)) {
   app.use(express.static(frontendDist, staticOptions));
 } else if (fs.existsSync(frontendRoot)) {
@@ -153,6 +163,7 @@ app.use("/api/recommendations", recommendationRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/admin/emails", adminEmailRoutes);
 app.post("/api/webhooks/resend", handleResendWebhook);
 
@@ -163,7 +174,7 @@ app.get("*", (req, res, next) => {
     ? path.join(frontendDist, "index.html")
     : path.join(frontendRoot, "index.html");
   if (fs.existsSync(indexPath)) {
-    return res.sendFile(indexPath);
+    return res.sendFile(indexPath, { headers: { "Cache-Control": "no-cache" } });
   }
   next();
 });

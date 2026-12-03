@@ -6,9 +6,9 @@ const dotenv = require('dotenv');
 dotenv.config({ path: path.join(__dirname, '../.env') });
 
 async function runBackupAndAudit() {
-  const atlasUri = process.env.ATLAS_MONGO_URI || process.env.MONGO_URI;
+  const atlasUri = process.env.MONGO_URI;
   if (!atlasUri) {
-    throw new Error("No ATLAS_MONGO_URI or MONGO_URI found in environment");
+    throw new Error("No MONGO_URI found in environment");
   }
 
   console.log("Connecting to MongoDB Atlas...");
